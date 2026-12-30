@@ -91,19 +91,74 @@ function Machine({ item, onSelect, active, fault }) {
   </group>
 }
 function RobotArm() {
-  const shoulder=useRef(), elbow=useRef()
-  useFrame(({clock})=>{if(shoulder.current){shoulder.current.rotation.z=Math.sin(clock.elapsedTime*1.1)*.28;elbow.current.rotation.z=Math.sin(clock.elapsedTime*1.1+.8)*.38}})
+  const upperLink=useRef(), lowerLink=useRef(), elbowJoint=useRef(), wrist=useRef(), gripper=useRef(), payload=useRef(), placedBox=useRef()
+  const start = useMemo(()=>new THREE.Vector3(0,1.18,0),[])
+  const elbow = useMemo(()=>new THREE.Vector3(),[])
+  const end = useMemo(()=>new THREE.Vector3(),[])
+  const up = useMemo(()=>new THREE.Vector3(0,1,0),[])
+  const placeLink = (ref,a,b) => {
+    if(!ref.current)return
+    const direction=b.clone().sub(a)
+    ref.current.position.copy(a).add(b).multiplyScalar(.5)
+    ref.current.quaternion.setFromUnitVectors(up,direction.clone().normalize())
+    ref.current.scale.y=direction.length()
+  }
+  useFrame(({clock})=>{
+    const phase=clock.elapsedTime%8
+    const mix=(a,b,t)=>THREE.MathUtils.lerp(a,b,THREE.MathUtils.clamp(t,0,1))
+    let x=0,y=1.72,z=1.55,grip=0
+    if(phase<1){x=0;y=1.72;z=1.55}
+    else if(phase<1.55){const t=(phase-1)/.55;y=mix(1.72,.93,t);grip=t}
+    else if(phase<2.05){y=.93;grip=1}
+    else if(phase<3.05){const t=(phase-2.05)/1;y=mix(.93,1.82,t);grip=1-t}
+    else if(phase<4.55){const t=(phase-3.05)/1.5;x=mix(0,1.15,t);y=1.82;z=mix(1.55,.68,t)}
+    else if(phase<5.35){const t=(phase-4.55)/.8;x=1.15;y=mix(1.82,.93,t);z=.68;grip=t}
+    else if(phase<5.9){x=1.15;y=.93;z=.68;grip=1}
+    else if(phase<7.05){const t=(phase-5.9)/1.15;x=mix(1.15,0,t);y=mix(.93,1.72,t);z=mix(.68,1.55,t)}
+    else {x=0;y=1.72;z=1.55}
+    end.set(x,y,z)
+    elbow.set(x*.46,1.48,z*.42)
+    placeLink(upperLink,start,elbow)
+    placeLink(lowerLink,elbow,end)
+    if(elbowJoint.current)elbowJoint.current.position.copy(elbow)
+    if(wrist.current){wrist.current.position.copy(end);wrist.current.rotation.x=.12}
+    if(gripper.current){
+      gripper.current.position.copy(end)
+      const open=phase<1.55||phase>=5.35
+      const spread=open?.17:.085
+      gripper.current.children[0].position.x=-spread
+      gripper.current.children[1].position.x=spread
+    }
+    if(payload.current){
+      const attached=phase>=2.05&&phase<5.35
+      const delivered=phase>=5.35
+      payload.current.visible=!delivered
+      if(attached)payload.current.position.set(x,y-.23,z)
+      else payload.current.position.set(0,.72,1.55)
+    }
+    if(placedBox.current)placedBox.current.visible=phase>=5.35
+  })
   return <group position={[0,.72,0]}>
-    <group ref={shoulder} position={[0,.18,0]}>
-      <mesh position={[0,.52,0]} rotation={[0,0,-.28]} castShadow><boxGeometry args={[.32,1.05,.34]}/><meshStandardMaterial color="#e7a83f" metalness={.72}/></mesh>
-      <mesh position={[.14,1.04,0]} castShadow><sphereGeometry args={[.23,24,24]}/><meshStandardMaterial color="#3e566a" metalness={.85}/></mesh>
-      <group ref={elbow} position={[.14,1.04,0]}>
-        <mesh position={[.32,.28,0]} rotation={[0,0,-.65]} castShadow><boxGeometry args={[.24,.88,.28]}/><meshStandardMaterial color="#e7a83f" metalness={.72}/></mesh>
-        <mesh position={[.62,.55,0]} castShadow><sphereGeometry args={[.16,20,20]}/><meshStandardMaterial color="#d5dfe6" metalness={.8}/></mesh>
-        <mesh position={[.73,.7,0]} rotation={[0,0,-.35]}><boxGeometry args={[.15,.38,.18]}/><meshStandardMaterial color="#e0a33a" metalness={.7}/></mesh>
-        {[-.09,.09].map(z=><mesh key={z} position={[.78,.49,z]}><boxGeometry args={[.055,.26,.045]}/><meshStandardMaterial color="#d9e1e8" metalness={.85}/></mesh>)}
-      </group>
+    <mesh position={[0,.12,0]} castShadow><cylinderGeometry args={[.34,.42,.22,32]}/><meshStandardMaterial color="#d99a35" metalness={.78} roughness={.25}/></mesh>
+    <mesh position={[0,.28,0]} castShadow><cylinderGeometry args={[.22,.26,.16,24]}/><meshStandardMaterial color="#40596e" metalness={.86}/></mesh>
+    <mesh ref={upperLink} castShadow><boxGeometry args={[.27,1,.3]}/><meshStandardMaterial color="#e7a83f" metalness={.76} roughness={.24}/></mesh>
+    <mesh ref={elbowJoint} castShadow><sphereGeometry args={[.19,24,24]}/><meshStandardMaterial color="#40596e" metalness={.9}/></mesh>
+    <mesh ref={lowerLink} castShadow><boxGeometry args={[.22,1,.25]}/><meshStandardMaterial color="#e7a83f" metalness={.76} roughness={.24}/></mesh>
+    <mesh ref={wrist} castShadow><sphereGeometry args={[.13,20,20]}/><meshStandardMaterial color="#d5dfe6" metalness={.88}/></mesh>
+    <group ref={gripper}>
+      <mesh position={[-.17,-.13,0]} castShadow><boxGeometry args={[.09,.28,.12]}/><meshStandardMaterial color="#d9e3eb" metalness={.86}/></mesh>
+      <mesh position={[.17,-.13,0]} castShadow><boxGeometry args={[.09,.28,.12]}/><meshStandardMaterial color="#d9e3eb" metalness={.86}/></mesh>
+      <mesh position={[0,-.025,0]}><boxGeometry args={[.28,.08,.2]}/><meshStandardMaterial color="#344d62" metalness={.8}/></mesh>
     </group>
+    <group ref={payload}>
+      <mesh castShadow><boxGeometry args={[.46,.36,.42]}/><meshStandardMaterial color="#c8d5df" metalness={.35} roughness={.48}/></mesh>
+      <mesh position={[0,.185,0]}><boxGeometry args={[.32,.018,.29]}/><meshStandardMaterial color="#e6a94c" metalness={.25}/></mesh>
+    </group>
+    <group ref={placedBox} visible={false} position={[1.15,.72,.68]}>
+      <mesh castShadow><boxGeometry args={[.46,.36,.42]}/><meshStandardMaterial color="#c8d5df" metalness={.35} roughness={.48}/></mesh>
+      <mesh position={[0,.185,0]}><boxGeometry args={[.32,.018,.29]}/><meshStandardMaterial color="#e6a94c" metalness={.25}/></mesh>
+    </group>
+    <Html position={[.2,2.35,1.25]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-machine-logo">PICK · LIFT · PLACE</div></Html>
   </group>
 }
 function Conveyor({running,speed,defective}) {
