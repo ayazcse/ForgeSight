@@ -239,7 +239,7 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
       if(tag){
         const status=box.userData.status||'QUEUED'
         tag.className='twin-part-label '+(status==='REJECTED'?'reject':status==='PASSED'?'pass':'queued')
-        tag.innerHTML=`BOX-${String((box.userData.cycle||0)+1).padStart(2,'0')} <b>${status}</b>`
+        tag.innerHTML=`CAR-${String((box.userData.cycle||0)+1).padStart(2,'0')} <b>${status}</b>`
       }
     })
   })
@@ -358,10 +358,10 @@ function ScenarioLab() {
   const [defectRate,setDefectRate]=useState(4)
   const [lineSpeed,setLineSpeed]=useState(1)
   const [duration,setDuration]=useState(60)
-  const planned=Math.round(42*lineSpeed*duration)
+  const planned=Math.round(42*lineSpeed*duration/60)
   const rejects=Math.round(planned*defectRate/100)
   const good=planned-rejects
-  const delta=planned-Math.round(42*duration)
+  const delta=planned-Math.round(42*duration/60)
   return <section className="scenario-lab">
     <div className="scenario-heading"><div><span>ENGINEERING WORKSPACE</span><h3>What-if Scenario Lab</h3><p>Estimate production impact before changing line settings.</p></div><span className="scenario-badge">MODEL · ESTIMATE</span></div>
     <div className="scenario-controls">
@@ -370,12 +370,12 @@ function ScenarioLab() {
       <label><span>Run duration</span><select value={duration} onChange={e=>setDuration(Number(e.target.value))}><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="480">8 hours</option></select></label>
     </div>
     <div className="scenario-results">
-      <div><small>ESTIMATED OUTPUT</small><b>{planned.toLocaleString()}</b><em>parts</em></div>
-      <div><small>GOOD PARTS</small><b className="scenario-good">{good.toLocaleString()}</b><em>expected pass</em></div>
-      <div><small>REJECTS</small><b className="scenario-bad">{rejects.toLocaleString()}</b><em>{defectRate}% of output</em></div>
-      <div><small>VS BASELINE</small><b>{delta>=0?'+':''}{delta.toLocaleString()}</b><em>parts · {lineSpeed.toFixed(1)}× speed</em></div>
+      <div><small>ESTIMATED VEHICLES</small><b>{planned.toLocaleString()}</b><em>vehicles</em></div>
+      <div><small>EXPECTED PASS</small><b className="scenario-good">{good.toLocaleString()}</b><em>vehicles</em></div>
+      <div><small>QUALITY HOLD</small><b className="scenario-bad">{rejects.toLocaleString()}</b><em>{defectRate}% of vehicles</em></div>
+      <div><small>VS BASELINE</small><b>{delta>=0?'+':''}{delta.toLocaleString()}</b><em>vehicles · {lineSpeed.toFixed(1)}× speed</em></div>
     </div>
-    <div className="scenario-note">Planning estimate uses a demo baseline of 42 parts/minute at 1× speed. Not a live forecast; validate actual cycle time, yield and equipment limits.</div>
+    <div className="scenario-note">Planning estimate uses a illustrative baseline of 42 vehicles/hour at 1× speed. Not a live forecast; validate actual cycle time, yield and equipment limits.</div>
   </section>
 }
 
@@ -506,7 +506,7 @@ export default function DigitalTwin({accessToken=''}) {
       setIsFullscreen(true)
     }
   }
-  const kpis=useMemo(()=>[{label:'LINE OEE',value:fault?'71.4':'96.2',unit:'%'},{label:'THROUGHPUT',value:Math.round(42*speed),unit:'pcs/min'},{label:'FIRST PASS YIELD',value:defective?'97.8':'99.1',unit:'%'},{label:'LINE UTILIZATION',value:running?'92.4':'0.0',unit:'%'}],[fault,speed,defective,running])
+  const kpis=useMemo(()=>[{label:'LINE OEE',value:fault?'71.4':'96.2',unit:'%'},{label:'THROUGHPUT',value:Math.round(42*speed),unit:'vehicles/hr'},{label:'FIRST PASS YIELD',value:defective?'97.8':'99.1',unit:'%'},{label:'LINE UTILIZATION',value:running?'92.4':'0.0',unit:'%'}],[fault,speed,defective,running])
   return <section className="digital-twin">
     <div className="twin-head"><div><div className="twin-kicker"><span/> AUTOMOTIVE MANUFACTURING · FINAL ASSEMBLY LINE A</div><h2>ForgeSight · Automotive Plant Digital Twin</h2><p>Body-in-white welding → paint & surface inspection → powertrain marriage → final vehicle quality gate</p></div><div className={'twin-live '+(fault?'fault':'')}><i/>{fault?'SIMULATED FAULT':'SIMULATION MODE'}</div></div>
     <div className={'twin-scene-layout '+(isFullscreen?'is-fullscreen':'')} ref={sceneLayoutRef}>
