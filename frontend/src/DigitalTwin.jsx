@@ -158,7 +158,7 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
     placedBoxes.current.forEach((box,index)=>{
       if(!box||!box.visible)return
       if(running){
-        box.position.x+=delta*1.55*speed
+        box.position.x+=delta*.8*speed
         const inspected=box.position.x>=3.4
         if(inspected&&!box.userData.decided){
           box.userData.decided=true
@@ -329,7 +329,7 @@ export default function DigitalTwin({accessToken=''}) {
   return <section className="digital-twin">
     <div className="twin-head"><div><div className="twin-kicker"><span/> SPATIAL OPERATIONS · LINE A</div><h2>ForgeSight – Automated Quality Line</h2><p>Robotic pick & place → AI inspection / reject → stamping → final verification & pack-out</p></div><div className={'twin-live '+(fault?'fault':'')}><i/>{fault?'SIMULATED FAULT':'SIMULATION MODE'}</div></div>
     <div className="twin-kpis">{kpis.map(k=><div key={k.label}><small>{k.label}</small><b>{k.value}<em>{k.unit}</em></b></div>)}</div>
-    <div className="twin-box-tracker"><span className="tracker-label">BOX-01 · LIVE TRACKING</span><strong className={boxStatus.toLowerCase().replaceAll(' ','-')}>{boxStatus}</strong><small>{defective?'Defect simulation ON · scanner routes detected defects to reject':'Defect simulation OFF · scanner routes box to pass'}</small></div>
+    <div className="twin-box-tracker"><span className="tracker-label">LATEST BOX · LIVE TRACKING</span><strong className={boxStatus.toLowerCase().replaceAll(' ','-')}>{boxStatus}</strong><small>{defective?'Defect simulation ON · scanner routes detected defects to reject':'Defect simulation OFF · scanner routes box to pass'}</small></div>
     <div className={'twin-scene-layout '+(isFullscreen?'is-fullscreen':'')} ref={sceneLayoutRef}>
     <div className="twin-stage">
       <div className="twin-stage-top"><span><i/> 3D FACILITY MODEL <b>·</b> AUTOMOTIVE / PRESS LINE 01</span><span>SCENE {String(reset+1).padStart(2,'0')} · {cameraMode.toUpperCase()} VIEW</span></div>
