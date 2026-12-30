@@ -7,6 +7,7 @@ import './DigitalTwin.css'
 import ProductOperations from './ProductOperations'
 import MachineControlDesk from './MachineControlDesk'
 import FactoryCommandCentre from './FactoryCommandCentre'
+import ShiftOperations from './ShiftOperations'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
@@ -476,6 +477,7 @@ export default function DigitalTwin({accessToken=''}) {
     </div>
     <MachineControlDesk items={machines} selectedId={selected.id} onSelect={setSelected} fault={fault} lineRunning={running}/>
     <FactoryCommandCentre running={running} speed={speed} fault={fault} defective={defective} telemetry={telemetry}/>
+    <ShiftOperations accessToken={accessToken}/>
     <MaintenanceIntelligence items={machines} telemetry={telemetry} fault={fault}/>
     <TelemetryHistory accessToken={accessToken} machineId={selected.id}/>
     <SmartAlertCentre telemetry={telemetry} fault={fault}/>
