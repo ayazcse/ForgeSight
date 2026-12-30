@@ -55,11 +55,21 @@ function Metric({label,value,unit,trend,icon:Icon,tone=''}) {
 export default function App() {
   const [health,setHealth]=useState('connecting')
   const [overview,setOverview]=useState(null)
+  const [events,setEvents]=useState([])
   useEffect(()=>{
     let active=true
-    fetch(API+'/api/v1/overview').then(r=>{if(!r.ok)throw new Error('API unavailable');return r.json()})
-      .then(data=>{if(active){setOverview(data);setHealth('online')}})
-      .catch(()=>{if(active)setHealth('demo')})
+    Promise.all([
+      fetch(API+'/api/v1/overview').then(r=>{if(!r.ok)throw new Error('Overview API unavailable');return r.json()}),
+      fetch(API+'/api/v1/inspection/events?limit=5').then(r=>{if(!r.ok)throw new Error('Events API unavailable');return r.json()})
+    ]).then(([data,eventData])=>{
+      if(active){setOverview(data);setEvents(eventData.items||[]);setHealth('online')}
+    }).catch(()=>{
+      if(active){setHealth('demo');setEvents([
+        {id:'FS-2048',type:'surface_scratch',status:'review',station:'Camera 02'},
+        {id:'FS-2047',type:'pass',status:'accepted',station:'Camera 02'},
+        {id:'FS-2046',type:'surface_dent',status:'review',station:'Camera 01'}
+      ])}
+    })
     return ()=>{active=false}
   },[])
   const stats=overview?.metrics||{production:1284,yield:98.4,defects:21,uptime:96.8}
@@ -87,9 +97,17 @@ export default function App() {
         <FactoryViewport/>
         <div className="bottom-grid">
           <section className="panel"><div className="panel-heading"><div><h3>Inspection activity</h3><p>Latest quality events</p></div><button className="text-btn">View all <ArrowUpRight size={13}/></button></div>
-            <div className="event-row"><span className="event-symbol danger"><AlertTriangle size={15}/></span><div><b>Surface scratch detected</b><small>Part #FS-2048 · Camera 02</small></div><span className="event-time">2 min ago</span><strong className="event-badge danger-text">REVIEW</strong></div>
-            <div className="event-row"><span className="event-symbol success"><ShieldCheck size={15}/></span><div><b>Inspection passed</b><small>Part #FS-2047 · Camera 02</small></div><span className="event-time">4 min ago</span><strong className="event-badge success-text">PASS</strong></div>
-            <div className="event-row"><span className="event-symbol warning"><AlertTriangle size={15}/></span><div><b>Surface dent detected</b><small>Part #FS-2046 · Camera 01</small></div><span className="event-time">7 min ago</span><strong className="event-badge warning-text">FLAGGED</strong></div>
+            {events.map(event=>{
+              const isPass=event.status==='accepted'
+              const label=event.type==='pass'?'Inspection passed':event.type.replaceAll('_',' ').replace(/\b\w/g,char=>char.toUpperCase())+' detected'
+              const statusLabel=isPass?'PASS':event.status.toUpperCase()
+              return <div className="event-row" key={event.id}>
+                <span className={'event-symbol '+(isPass?'success':'danger')}>{isPass?<ShieldCheck size={15}/>:<AlertTriangle size={15}/>}</span>
+                <div><b>{label}</b><small>Part #{event.id} · {event.station}</small></div>
+                <span className="event-time">{event.confidence?Math.round(event.confidence*100)+'% confidence':'Simulation'}</span>
+                <strong className={'event-badge '+(isPass?'success-text':'danger-text')}>{statusLabel}</strong>
+              </div>
+            })}
           </section>
           <section className="panel health-panel"><div className="panel-heading"><div><h3>System health</h3><p>Core service status</p></div><span className="health-check"><ShieldCheck size={16}/> NOMINAL</span></div>
             {[['Vision inference','Ready','98 ms'],['Production API','Ready','24 ms'],['Event pipeline','Ready','Live']].map(([name,status,latency])=><div className="service-row" key={name}><span className="service-dot"/><b>{name}</b><span>{latency}</span><small>{status}</small></div>)}
