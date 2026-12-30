@@ -114,6 +114,30 @@ def test_organization_auth_rbac_tenant_isolation_and_audit(monkeypatch):
         "result_payload": {"source": "integration-test"},
     })
     assert created.status_code == 201
+    record_id = created.json()["id"]
+
+    missing_rejection_reason = client.post(
+        f"/api/v1/inspection/records/{record_id}/review",
+        headers=headers_one,
+        json={"decision": "REJECT"},
+    )
+    assert missing_rejection_reason.status_code == 422
+
+    human_review = client.post(
+        f"/api/v1/inspection/records/{record_id}/review",
+        headers=headers_one,
+        json={"decision": "PASS", "notes": "Visual recheck completed by operator."},
+    )
+    assert human_review.status_code == 200
+    assert human_review.json()["human_decision"] == "PASS"
+    assert human_review.json()["reviewed_by"] == owner_one.json()["user"]["id"]
+
+    duplicate_review = client.post(
+        f"/api/v1/inspection/records/{record_id}/review",
+        headers=headers_one,
+        json={"decision": "REJECT", "notes": "Attempted second review."},
+    )
+    assert duplicate_review.status_code == 409
 
     own_records = client.get("/api/v1/inspection/records", headers=headers_one)
     other_records = client.get("/api/v1/inspection/records", headers=headers_two)
@@ -143,7 +167,14 @@ def test_organization_auth_rbac_tenant_isolation_and_audit(monkeypatch):
     })
     assert viewer_read.status_code == 200
     assert len(viewer_read.json()["items"]) == 1
+    assert viewer_read.json()["items"][0]["human_decision"] == "PASS"
     assert viewer_write.status_code == 403
+    viewer_review = client.post(
+        f"/api/v1/inspection/records/{record_id}/review",
+        headers=viewer_headers,
+        json={"decision": "REJECT", "notes": "Viewer must not adjudicate."},
+    )
+    assert viewer_review.status_code == 403
 
     audit = client.get("/api/v1/audit", headers=headers_one)
     assert audit.status_code == 200
@@ -151,6 +182,7 @@ def test_organization_auth_rbac_tenant_isolation_and_audit(monkeypatch):
     assert "organization.registered" in actions
     assert "inspection.record_created" in actions
     assert "membership.created" in actions
+    assert "inspection.record_reviewed" in actions
 
 
 def test_auth_requires_long_configured_jwt_secret(monkeypatch):
