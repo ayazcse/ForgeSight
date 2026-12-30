@@ -33,9 +33,10 @@ def build_line_status() -> dict:
         "state": "running",
         "mode": "simulation",
         "stations": [
-            {"id": "ST-01", "name": "Part feed", "state": "running"},
-            {"id": "ST-02", "name": "Vision inspection", "state": "running"},
-            {"id": "ST-03", "name": "Quality gate", "state": "standby"},
+            {"id": "ST-01", "name": "Servo stamping press", "state": "running"},
+            {"id": "RB-02", "name": "Robotic handling cell", "state": "running"},
+            {"id": "CV-03", "name": "Vision inspection station", "state": "warning"},
+            {"id": "QG-04", "name": "Pneumatic reject gate", "state": "standby"},
         ],
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
