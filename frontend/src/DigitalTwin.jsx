@@ -54,7 +54,7 @@ function Machine({ item, onSelect, active, fault, speed, running, defective, onB
       <Box position={[-.89,.2,0]} size={[.08,.1,.08]} color="#e0a53f"/>
       {[[-.76,2.05,.11],[.76,2.05,.11],[-.76,.26,.11],[.76,.26,.11]].map((p,i)=><Bolt key={i} position={p}/>)}
       <Box position={[0,2.46,.8]} size={[.92,.36,.06]} color="#0a1724" metalness={.2}/>
-      <Html position={[0,2.46,.85]} center distanceFactor={7} style={{pointerEvents:'none'}}><div className="twin-machine-logo">♛ DIGITAL QUEEN</div></Html>
+      <Html position={[0,2.46,.85]} center distanceFactor={7} style={{pointerEvents:'none'}}><div className="twin-machine-logo">FORGESIGHT · AUTOMOTIVE</div></Html>
       <pointLight position={[0,1.1,.25]} color="#ff9c32" intensity={3.5} distance={2.2}/>
     </>}
     {robot && <>
@@ -215,7 +215,7 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
       <VehicleBody paint={index===1?'#d6e0e8':'#aebdca'}/>
       <Html position={[0,.62,0]} center distanceFactor={7} style={{pointerEvents:'none'}}><div ref={node=>{boxTags.current[index]=node}} className="twin-part-label queued">CAR-0{index+1} <b>QUEUED</b></div></Html>
     </group>)}
-    <Html position={[.2,2.35,1.25]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-machine-logo">PICK · LIFT · PLACE</div></Html>
+    <Html position={[.2,2.35,1.25]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-machine-logo">BODY-IN-WHITE · WELD CELL</div></Html>
   </group>
 }
 function Conveyor({running,speed,defective}) {
@@ -233,9 +233,9 @@ function Conveyor({running,speed,defective}) {
     <Box position={[5.0,.5,2.45]} size={[4.7,.035,.07]} color="#e6a84b" metalness={.2}/>
     <Box position={[6.25,.2,2.65]} size={[1.15,.12,1.25]} color="#a93645" metalness={.25}/>
     <Box position={[6.25,.48,2.65]} size={[.88,.48,.9]} color="#5c2934" metalness={.2}/>
-    <Html position={[6.25,.88,2.65]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-route-label reject">REJECT BIN</div></Html>
+    <Html position={[6.25,.88,2.65]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-route-label reject">QUALITY HOLD</div></Html>
     <Box position={[6.5,.16,-.05]} size={[1.15,.16,1.32]} color="#147d68" metalness={.35}/>
-    <Html position={[6.5,.62,-.05]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-route-label pass">PASS OUTPUT</div></Html>
+    <Html position={[6.5,.62,-.05]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-route-label pass">FINISHED VEHICLES</div></Html>
   </group>
 }
 function SafetyFence({side}) {
@@ -463,10 +463,10 @@ export default function DigitalTwin({accessToken=''}) {
   }
   const kpis=useMemo(()=>[{label:'LINE OEE',value:fault?'71.4':'96.2',unit:'%'},{label:'THROUGHPUT',value:Math.round(42*speed),unit:'pcs/min'},{label:'FIRST PASS YIELD',value:defective?'97.8':'99.1',unit:'%'},{label:'LINE UTILIZATION',value:running?'92.4':'0.0',unit:'%'}],[fault,speed,defective,running])
   return <section className="digital-twin">
-    <div className="twin-head"><div><div className="twin-kicker"><span/> SPATIAL OPERATIONS · LINE A</div><h2>ForgeSight – Automated Quality Line</h2><p>Robotic pick & place → AI inspection / reject → stamping → final verification & pack-out</p></div><div className={'twin-live '+(fault?'fault':'')}><i/>{fault?'SIMULATED FAULT':'SIMULATION MODE'}</div></div>
+    <div className="twin-head"><div><div className="twin-kicker"><span/> AUTOMOTIVE MANUFACTURING · FINAL ASSEMBLY LINE A</div><h2>ForgeSight · Automotive Plant Digital Twin</h2><p>Body-in-white welding → paint & surface inspection → powertrain marriage → final vehicle quality gate</p></div><div className={'twin-live '+(fault?'fault':'')}><i/>{fault?'SIMULATED FAULT':'SIMULATION MODE'}</div></div>
     <div className={'twin-scene-layout '+(isFullscreen?'is-fullscreen':'')} ref={sceneLayoutRef}>
     <div className="twin-stage">
-      <div className="twin-stage-top"><span><i/> 3D FACILITY MODEL <b>·</b> AUTOMOTIVE / PRESS LINE 01</span><span>SCENE {String(reset+1).padStart(2,'0')} · {cameraMode.toUpperCase()} VIEW</span></div>
+      <div className="twin-stage-top"><span><i/> 3D FACILITY MODEL <b>·</b> AUTOMOTIVE ASSEMBLY PLANT 01</span><span>SCENE {String(reset+1).padStart(2,'0')} · {cameraMode.toUpperCase()} VIEW</span></div>
       <div className="twin-touch-hint"><span className="touch-hint-pulse"/> SELECT A PRODUCTION CELL OR VEHICLE TO INSPECT</div>
       <Canvas key={reset+cameraMode} shadows dpr={[1,1.6]} camera={{position:cameraMode==='top'?[0,18,.01]:[12,8.2,13],fov:cameraMode==='top'?48:39}}>
         <Scene running={running} speed={speed} defective={defective} fault={fault} onSelect={setSelected} selected={selected} onBoxStatus={setBoxStatus}/>
