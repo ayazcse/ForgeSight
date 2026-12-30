@@ -140,9 +140,10 @@ The API now includes tenant-scoped organization and operator identity foundation
 - `POST /api/v1/organization/members` — add an existing account to the organization.
 - `PATCH /api/v1/organization/members/{membership_id}` and `DELETE ...` — manage member roles and access.
 - `POST /api/v1/inspection/records` / `GET /api/v1/inspection/records` — persist and list organization-scoped inspection records.
+- `POST /api/v1/inspection/records/{record_id}/review` — record a human PASS/REJECT decision, reviewer identity, timestamp and notes. Rejection requires a reason; a record can only be reviewed once.
 - `GET /api/v1/audit` — read the organization audit trail (Owner/Admin).
 
-Roles are Owner, Admin, Engineer, Operator and Viewer. All record and audit queries are scoped to the organization in the validated token; access checks reload the current membership from the database so a revoked membership stops working even before the token expires.
+Roles are Owner, Admin, Engineer, Operator and Viewer. Quality classification remains advisory: a saved candidate is not a final disposition until an authorized human operator records PASS or REJECT. Human decisions are immutable in the current workflow; corrections require a new inspection record and audit entry. All record and audit queries are scoped to the organization in the validated token; access checks reload the current membership from the database so a revoked membership stops working even before the token expires.
 
 ### Environment configuration
 
@@ -156,7 +157,7 @@ CORS_ALLOWED_ORIGINS=https://your-dashboard.example.com
 
 Generate the JWT secret with a cryptographically secure random generator, store it as a secret in the hosting provider and never commit it. Access tokens expire after 30 minutes. Email verification, password reset, refresh-token rotation and account recovery are not yet implemented.
 
-For local development, ForgeSight uses SQLite at `./forgesight.db`. SQLite on a typical Render service filesystem is ephemeral; use a managed PostgreSQL database for durable customer data. The app creates missing tables on first use for a fresh pilot install. Versioned Alembic migrations are provided for controlled schema deployment; apply them from the repository root with `alembic -c backend/alembic.ini upgrade head` after setting `DATABASE_URL`. Tenant scoping and role checks are application-level and still need an independent security review before a paid production rollout.
+For local development, ForgeSight uses SQLite at `./forgesight.db`. SQLite on a typical Render service filesystem is ephemeral; use a managed PostgreSQL database for durable customer data. The app creates missing tables on first use for a fresh pilot install. Versioned Alembic migrations `0001_tenant_records` and `0002_human_review` are provided for controlled schema deployment; apply them from the repository root with `alembic -c backend/alembic.ini upgrade head` after setting `DATABASE_URL`. Tenant scoping and role checks are application-level and still need an independent security review before a paid production rollout.
 
 ## Before a paid customer deployment
 
