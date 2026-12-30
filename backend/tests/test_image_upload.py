@@ -51,7 +51,9 @@ def test_readiness_marks_unintegrated_enterprise_services_honestly():
     assert response.status_code == 200
     payload = response.json()
     assert payload["commercial_readiness"] == "not_ready"
-    assert payload["persistence"]["configured"] is False
+    assert payload["persistence"]["configured"] is True
+    assert payload["persistence"]["durable"] is False
+    assert payload["persistence"]["dialect"] == "sqlite"
     assert payload["identity_access"]["configured"] is False
     assert payload["hardware"]["connected"] is False
     assert payload["production_control_enabled"] is False
@@ -71,3 +73,92 @@ def test_no_checkpoint_means_no_prediction(monkeypatch):
     monkeypatch.delenv("FORGESIGHT_MODEL_PATH", raising=False)
     from app.cv_inspection import predict_image
     assert predict_image(b"image bytes") is None
+
+
+def test_organization_auth_rbac_tenant_isolation_and_audit(monkeypatch):
+    import uuid
+
+    monkeypatch.setenv("FORGESIGHT_JWT_SECRET", "ci-test-secret-with-at-least-32-characters-long")
+    suffix = uuid.uuid4().hex[:10]
+
+    owner_one = client.post("/api/v1/auth/register", json={
+        "full_name": "Plant One Owner",
+        "email": f"owner-one-{suffix}@example.com",
+        "organization_name": f"Plant One {suffix}",
+        "password": "Secure-Test-Password-123!",
+    })
+    owner_two = client.post("/api/v1/auth/register", json={
+        "full_name": "Plant Two Owner",
+        "email": f"owner-two-{suffix}@example.com",
+        "organization_name": f"Plant Two {suffix}",
+        "password": "Secure-Test-Password-456!",
+    })
+    assert owner_one.status_code == 201
+    assert owner_two.status_code == 201
+
+    token_one = owner_one.json()["access_token"]
+    token_two = owner_two.json()["access_token"]
+    org_one = owner_one.json()["organization"]["id"]
+    headers_one = {"Authorization": f"Bearer {token_one}"}
+    headers_two = {"Authorization": f"Bearer {token_two}"}
+
+    me_response = client.get("/api/v1/auth/me", headers=headers_one)
+    assert me_response.status_code == 200
+    assert me_response.json()["role"] == "owner"
+
+    created = client.post("/api/v1/inspection/records", headers=headers_one, json={
+        "part_id": f"P-{suffix}",
+        "station_id": "CV-03",
+        "decision": "REVIEW",
+        "confidence": 0.74,
+        "result_payload": {"source": "integration-test"},
+    })
+    assert created.status_code == 201
+
+    own_records = client.get("/api/v1/inspection/records", headers=headers_one)
+    other_records = client.get("/api/v1/inspection/records", headers=headers_two)
+    assert own_records.status_code == 200
+    assert len(own_records.json()["items"]) == 1
+    assert other_records.status_code == 200
+    assert other_records.json()["items"] == []
+
+    add_member = client.post("/api/v1/organization/members", headers=headers_one, json={
+        "email": f"owner-two-{suffix}@example.com",
+        "role": "viewer",
+    })
+    assert add_member.status_code == 201
+
+    viewer_login = client.post("/api/v1/auth/login", json={
+        "email": f"owner-two-{suffix}@example.com",
+        "password": "Secure-Test-Password-456!",
+        "organization_id": org_one,
+    })
+    assert viewer_login.status_code == 200
+    viewer_headers = {"Authorization": f"Bearer {viewer_login.json()['access_token']}"}
+    viewer_read = client.get("/api/v1/inspection/records", headers=viewer_headers)
+    viewer_write = client.post("/api/v1/inspection/records", headers=viewer_headers, json={
+        "part_id": "P-VIEWER",
+        "station_id": "CV-03",
+        "decision": "REVIEW",
+    })
+    assert viewer_read.status_code == 200
+    assert len(viewer_read.json()["items"]) == 1
+    assert viewer_write.status_code == 403
+
+    audit = client.get("/api/v1/audit", headers=headers_one)
+    assert audit.status_code == 200
+    actions = {item["action"] for item in audit.json()["items"]}
+    assert "organization.registered" in actions
+    assert "inspection.record_created" in actions
+    assert "membership.created" in actions
+
+
+def test_auth_requires_long_configured_jwt_secret(monkeypatch):
+    monkeypatch.delenv("FORGESIGHT_JWT_SECRET", raising=False)
+    response = client.post("/api/v1/auth/register", json={
+        "full_name": "Missing Secret",
+        "email": "missing-secret@example.com",
+        "organization_name": "Missing Secret Org",
+        "password": "Secure-Test-Password-789!",
+    })
+    assert response.status_code == 503
