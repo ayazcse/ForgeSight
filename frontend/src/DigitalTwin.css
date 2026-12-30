@@ -201,3 +201,8 @@
 .maintenance-footnote{margin-top:12px;color:#718da2;font-size:8px;line-height:1.5}
 @media(max-width:900px){.maintenance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.maintenance-heading{flex-direction:column}.maintenance-grid{grid-template-columns:1fr 1fr}.maintenance-card{padding:9px}.maintenance-readings span{font-size:7px}}
+
+
+.maintenance-action{margin-top:7px;padding:6px 7px;border-left:2px solid #35d6a1;background:#112b34;color:#a8c9cb;font-size:8px;line-height:1.4}
+.maintenance-card.attention .maintenance-action{border-left-color:#e9ad4f;background:#302819;color:#e0c18c}
+.maintenance-card.critical .maintenance-action{border-left-color:#ed6972;background:#321d28;color:#e7a3a7}
