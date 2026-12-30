@@ -127,7 +127,7 @@ The backend exposes an authenticated, tenant-scoped HTTP ingestion endpoint for 
 4. An authenticated organization user can read latest sensor values from `GET /api/v1/telemetry/latest`.
 5. Revoke a credential through `DELETE /api/v1/integrations/gateway-keys/{credential_id}`.
 
-Supported sensor metrics and expected units: `temperature_c` (°C), `vibration_mm_s` (mm/s), `current_a` (A), `pressure_bar` (bar), `cycle_time_ms` (ms) and `spindle_rpm`, `motor_load_pct` (%) and `operating_hours` (h) (rpm). Readings are range-checked, require a known machine ID, include a source identifier and timezone-aware event timestamp, and use an organization-scoped event ID for idempotency.
+Supported sensor metrics and expected units: `temperature_c` (°C), `vibration_mm_s` (mm/s), `current_a` (A), `pressure_bar` (bar), `cycle_time_ms` (ms) and `spindle_rpm` (rpm), `motor_load_pct` (%) and `operating_hours` (h). Readings are range-checked, require a known machine ID, include a source identifier and timezone-aware event timestamp, and use an organization-scoped event ID for idempotency.
 
 Example ingestion request:
 
