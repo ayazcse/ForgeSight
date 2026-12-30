@@ -61,6 +61,41 @@ function ProductionChart({ daily = [] }) {
   </div>
 }
 
+
+function SensorTrendChart({ trends = [] }) {
+  const groups = [...new Set(trends.map(item => item.machine_id + '|' + item.metric_name))]
+  const [selection, setSelection] = useState('')
+  const active = groups.includes(selection) ? selection : (groups[0] || '')
+  const rows = trends.filter(item => item.machine_id + '|' + item.metric_name === active)
+  const values = rows.map(item => Number(item.average || 0))
+  const low = Math.min(...values, 0)
+  const high = Math.max(...values, 1)
+  const range = Math.max(1, high - low)
+  const points = rows.map((item, index) => {
+    const x = rows.length < 2 ? 340 : 28 + index * 624 / (rows.length - 1)
+    const y = 158 - ((Number(item.average || 0) - low) / range) * 116
+    return x + ',' + y
+  }).join(' ')
+  return <div className="pa-sensor-trend">
+    <div className="pa-sensor-trend-head">
+      <div><small>GATEWAY TIME SERIES</small><b>Daily sensor average</b></div>
+      <select value={active} onChange={event => setSelection(event.target.value)} disabled={!groups.length}>
+        {groups.map(group => { const [machine, metric] = group.split('|'); return <option key={group} value={group}>{machine} · {metric.replaceAll('_', ' ')}</option> })}
+      </select>
+    </div>
+    {rows.length ? <>
+      <svg viewBox="0 0 680 190" role="img" aria-label="Daily averages from recorded gateway sensor telemetry">
+        {[42,80,118,158].map(y => <line key={y} x1="20" x2="660" y1={y} y2={y} stroke="#213d51" strokeDasharray="4 6"/>)}
+        <polyline points={points} fill="none" stroke="#55d9c4" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+        {rows.map((item,index) => { const x=rows.length<2?340:28+index*624/(rows.length-1);const y=158-((Number(item.average||0)-low)/range)*116;return <circle key={item.date} cx={x} cy={y} r="4" fill="#0a1c2b" stroke="#55d9c4" strokeWidth="2"/> })}
+        <text x="22" y="181" fill="#7790a6" fontSize="9">{rows[0]?.date || ''}</text>
+        <text x="658" y="181" textAnchor="end" fill="#7790a6" fontSize="9">{rows[rows.length-1]?.date || ''}</text>
+      </svg>
+      <div className="pa-chart-legend"><span><i className="good"/> Daily average · {rows[0]?.metric_name.replaceAll('_',' ')}</span><span>{number(rows.reduce((sum,item)=>sum+item.samples,0))} readings in trend</span></div>
+    </> : <div className="pa-inline-empty">No gateway time-series data for the selected period.</div>}
+  </div>
+}
+
 function RankedBars({ items = [], labelKey, valueKey = 'minutes', suffix = 'min' }) {
   if (!items.length) return <div className="pa-inline-empty">No recorded events in this period.</div>
   const max = Math.max(1, ...items.map(item => Number(item[valueKey] || 0)))
@@ -166,6 +201,8 @@ function buildAnswer(question, data) {
 
 export default function PlantAnalytics({ accessToken = '' }) {
   const [days, setDays] = useState(30)
+  const [idealCycleDraft, setIdealCycleDraft] = useState('')
+  const [idealCycleSeconds, setIdealCycleSeconds] = useState(null)
   const [data, setData] = useState(null)
   const [state, setState] = useState('idle')
   const [error, setError] = useState('')
@@ -176,7 +213,9 @@ export default function PlantAnalytics({ accessToken = '' }) {
     if (!accessToken) { setData(null); setState('locked'); return }
     setState('loading')
     try {
-      const response = await fetch(API + '/api/v1/analytics/overview?days=' + days, {
+      const params = new URLSearchParams({ days: String(days) })
+      if (Number(idealCycleSeconds) > 0) params.set('ideal_cycle_seconds', String(idealCycleSeconds))
+      const response = await fetch(API + '/api/v1/analytics/overview?' + params.toString(), {
         headers: { Authorization: 'Bearer ' + accessToken }
       })
       const payload = await response.json().catch(() => ({}))
@@ -186,7 +225,7 @@ export default function PlantAnalytics({ accessToken = '' }) {
       setError(exception.message || 'Analytics data could not be loaded.')
       setState('error')
     }
-  }, [accessToken, days])
+  }, [accessToken, days, idealCycleSeconds])
   useEffect(() => {
     refresh()
     if (!accessToken) return undefined
@@ -257,6 +296,22 @@ export default function PlantAnalytics({ accessToken = '' }) {
             <Metric icon={TrendingUp} label="SHIFT TARGET ATTAINMENT" value={pct(data.production.target_attainment_pct)} note={number(data.production.target_units) + ' aggregate target units'} tone="blue"/>
             <Metric icon={Clock3} label="LOGGED DOWNTIME" value={number(data.reliability.downtime_minutes.toFixed(1)) + ' min'} note={number(data.reliability.downtime_event_count) + ' downtime events'} tone="red"/>
           </div>
+
+          <article className="pa-panel pa-oee-panel">
+            <div className="pa-panel-head"><div><small>OVERALL EQUIPMENT EFFECTIVENESS</small><h3>Indicative OEE calculator</h3></div><span>RECORDED SHIFT DATA</span></div>
+            <div className="pa-oee-config">
+              <label>Ideal cycle time · seconds per vehicle<input type="number" min="0.01" max="86400" step="0.1" value={idealCycleDraft} onChange={event => setIdealCycleDraft(event.target.value)} placeholder="Enter validated ideal cycle time"/></label>
+              <button onClick={() => setIdealCycleSeconds(Number(idealCycleDraft) > 0 ? Number(idealCycleDraft) : null)}>CALCULATE OEE</button>
+            </div>
+            {data.oee?.available ? <div className="pa-oee-results">
+              <div className="pa-oee-total"><small>INDICATIVE OEE</small><strong>{pct(data.oee.oee_pct)}</strong><span>{number(data.oee.shift_count)} shifts · {number(data.oee.good_units + data.oee.rejected_units)} recorded units</span></div>
+              <div><small>AVAILABILITY</small><b>{pct(data.oee.availability_pct)}</b></div>
+              <div><small>PERFORMANCE</small><b>{pct(data.oee.performance_pct)}</b></div>
+              <div><small>QUALITY</small><b>{pct(data.oee.quality_pct)}</b></div>
+            </div> : <div className="pa-oee-missing">{data.oee?.missing_reason || 'Enter ideal cycle time and record shifts, output and downtime to calculate indicative OEE.'}</div>}
+            {data.oee?.performance_over_100_warning && <div className="pa-oee-warning"><AlertTriangle size={13}/> Performance exceeds 100%; validate the supplied ideal cycle time, unit definitions and completeness of recorded counts.</div>}
+            <p className="pa-panel-note">Method: shift elapsed time minus recorded planned breaks and the union of logged downtime intervals; performance uses your supplied ideal cycle; quality uses operator-entered good/reject counts. Indicative only—overlapping breaks, missing stop records and incomplete production logs can distort OEE.</p>
+          </article>
           <div className="pa-main-grid">
             <article className="pa-panel pa-wide"><div className="pa-panel-head"><div><small>PRODUCTION TREND</small><h3>Daily recorded output</h3></div><span>GOOD + REJECTED UNITS</span></div><ProductionChart daily={data.production.daily}/></article>
             <article className="pa-panel"><div className="pa-panel-head"><div><small>OPERATIONAL EXCEPTIONS</small><h3>Generated insights</h3></div><span>RULE-BASED</span></div><div className="pa-insight-list">{insights.map((item,index) => <InsightCard key={index} {...item}/>)}</div></article>
@@ -278,7 +333,13 @@ export default function PlantAnalytics({ accessToken = '' }) {
             <article className="pa-panel"><div className="pa-panel-head"><div><small>HUMAN REVIEW</small><h3>Reviewed pass rate</h3></div><span>ONLY HUMAN DECISIONS</span></div><div className="pa-quality-rate"><strong>{pct(data.quality.human_review_pass_rate_pct)}</strong><span>{number(data.quality.human_reviewed_count)} reviewed records</span></div><div className="pa-quality-split"><i style={{width: data.quality.human_reviewed_count ? data.quality.human_pass_count / data.quality.human_reviewed_count * 100 + '%' : '0%'}}/><i style={{width: data.quality.human_reviewed_count ? data.quality.human_reject_count / data.quality.human_reviewed_count * 100 + '%' : '0%'}}/></div><div className="pa-chart-legend"><span><i className="good"/> Human PASS</span><span><i className="reject"/> Human REJECT</span></div><p className="pa-panel-note">Automated model candidates are intentionally excluded from this reviewed pass rate.</p></article>
             <article className="pa-panel"><div className="pa-panel-head"><div><small>MODEL / RULE OUTPUT</small><h3>Unreviewed candidates</h3></div><span>NOT FINAL QUALITY DECISIONS</span></div><div className="pa-mini-stats"><div><small>PASS CANDIDATES</small><b>{number(data.quality.pass_candidate_count)}</b></div><div><small>REJECT CANDIDATES</small><b>{number(data.quality.reject_candidate_count)}</b></div><div><small>REVIEW FLAGS</small><b>{number(data.quality.review_candidate_count)}</b></div></div><p className="pa-panel-note">An automated candidate must not be treated as an accepted or rejected vehicle until an authorized human review is recorded.</p></article>
           </div>
-          <article className="pa-panel"><div className="pa-panel-head"><div><small>STATION ANALYSIS</small><h3>Inspection distribution by station</h3></div><span>{number(data.quality.inspection_count)} RECORDS</span></div>{data.quality.by_station.length ? <div className="pa-station-table">{data.quality.by_station.map(item => <div key={item.station_id}><b>{item.station_id}</b><span>{number(item.inspection_count)} total</span><span className="good-text">{number(item.human_pass)} PASS</span><span className="warning-text">{number(item.human_reject)} REJECT</span><span>{number(item.pending_review)} pending</span></div>)}</div> : <div className="pa-inline-empty">No inspection records in this period.</div>}</article>
+          <div className="pa-main-grid"><article className="pa-panel"><div className="pa-panel-head"><div><small>STATION ANALYSIS</small><h3>Inspection distribution by station</h3></div><span>{number(data.quality.inspection_count)} RECORDS</span></div>{data.quality.by_station.length ? <div className="pa-station-table">{data.quality.by_station.map(item => <div key={item.station_id}><b>{item.station_id}</b><span>{number(item.inspection_count)} total</span><span className="good-text">{number(item.human_pass)} PASS</span><span className="warning-text">{number(item.human_reject)} REJECT</span><span>{number(item.pending_review)} pending</span></div>)}</div> : <div className="pa-inline-empty">No inspection records in this period.</div>}</article>
+          <article className="pa-panel"><div className="pa-panel-head"><div><small>QUALITY PARETO</small><h3>Human rejection reasons</h3></div><span>REVIEW NOTES · FREQUENCY</span></div>
+            <RankedBars items={data.quality.reject_reason_pareto} labelKey="reason" valueKey="count" suffix="records"/>
+            <p className="pa-panel-note">Grouped from operator free-text rejection notes, not a standardized OEM defect-code taxonomy. Standard defect codes will improve comparability.</p>
+            {data.quality.reject_reason_pareto?.length > 0 && <div className="pa-pareto-cumulative">Cumulative share of reviewed rejects: {pct(data.quality.reject_reason_pareto[data.quality.reject_reason_pareto.length - 1].cumulative_pct)}</div>}
+          </article>
+</div>
         </div>}
 
         {data && tab === 'reliability' && <div className="pa-content">
@@ -292,6 +353,7 @@ export default function PlantAnalytics({ accessToken = '' }) {
             <article className="pa-panel"><div className="pa-panel-head"><div><small>ASSET RELIABILITY</small><h3>Downtime by machine</h3></div><span>MINUTES</span></div><RankedBars items={data.reliability.by_machine} labelKey="machine_id"/></article>
             <article className="pa-panel"><div className="pa-panel-head"><div><small>FAILURE REASONS</small><h3>Recorded reasons</h3></div><span>OPERATOR NOTES</span></div><RankedBars items={data.reliability.by_reason} labelKey="reason"/></article>
           </div>
+          <article className="pa-panel"><div className="pa-panel-head"><div><small>MAINTENANCE TRENDS</small><h3>Sensor behaviour over time</h3></div><span>GATEWAY RECORDS ONLY</span></div><SensorTrendChart trends={data.reliability.daily_sensor_trends || []}/></article>
           <article className="pa-panel"><div className="pa-panel-head"><div><small>SENSOR INTELLIGENCE</small><h3>Latest gateway readings</h3></div><span>MIN / AVG / MAX IN WINDOW</span></div>
             {data.reliability.sensors.length ? <div className="pa-sensor-grid">{data.reliability.sensors.map(item => <article className="pa-sensor-card" key={item.machine_id + item.metric_name}><div><b>{item.machine_id}</b><span className={'pa-coverage '+(item.status === 'normal' ? 'covered' : 'short')}>{item.status.toUpperCase()}</span></div><small>{item.metric_name.replaceAll('_',' ').toUpperCase()}</small><strong>{item.last_value} <em>{item.unit}</em></strong><div className="pa-sensor-range"><span>MIN {item.minimum}</span><span>AVG {item.average}</span><span>MAX {item.maximum}</span></div><small>{number(item.samples)} samples · {item.occurred_at ? new Date(item.occurred_at).toLocaleString() : ''}</small></article>)}</div> : <div className="pa-inline-empty">No authenticated gateway telemetry in this period. Demo values are not substituted.</div>}
           </article>
