@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { Activity, AlertTriangle, ArrowUpRight, Boxes, CircleGauge, Factory, Gauge, LayoutDashboard, Radio, Settings2, ShieldCheck, Wifi } from 'lucide-react'
+import { Activity, AlertTriangle, ArrowUpRight, Boxes, CircleGauge, Factory, Gauge, LayoutDashboard, Radio, Settings2, ShieldCheck, Wifi } from 'lucide-react'\nimport InspectionWorkspace from './InspectionWorkspace.jsx'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
@@ -94,7 +94,7 @@ export default function App() {
           <Metric label="LINE AVAILABILITY" value={stats.uptime} unit="%" trend="↑ 0.8%" icon={Gauge}/>
         </div>
         <div className="section-heading"><div><h2>Factory digital twin</h2><p>Interactive 3D view · Line A</p></div><div className="section-status"><span className="live-dot"/> SIMULATION RUNNING</div></div>
-        <FactoryViewport/>
+        <FactoryViewport/>\n        <InspectionWorkspace/>
         <div className="bottom-grid">
           <section className="panel"><div className="panel-heading"><div><h3>Inspection activity</h3><p>Latest quality events</p></div><button className="text-btn">View all <ArrowUpRight size={13}/></button></div>
             {events.map(event=>{
