@@ -161,3 +161,55 @@ class TelemetryRecord(Base):
     source_id: Mapped[str] = mapped_column(String(100), nullable=False)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class ShiftRun(Base):
+    __tablename__ = "shift_runs"
+    __table_args__ = (
+        Index("ix_shift_org_started", "organization_id", "started_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    organization_id: Mapped[str] = mapped_column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    created_by: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    shift_code: Mapped[str] = mapped_column(String(1), nullable=False)
+    target_units: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    planned_break_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notes: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+
+
+class ProductionEvent(Base):
+    __tablename__ = "production_events"
+    __table_args__ = (
+        Index("ix_production_org_shift", "organization_id", "shift_id"),
+        Index("ix_production_org_occurred", "organization_id", "occurred_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    organization_id: Mapped[str] = mapped_column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    shift_id: Mapped[str] = mapped_column(String(36), ForeignKey("shift_runs.id", ondelete="CASCADE"), nullable=False)
+    recorded_by: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    good_units: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    rejected_units: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class DowntimeEvent(Base):
+    __tablename__ = "downtime_events"
+    __table_args__ = (
+        Index("ix_downtime_org_started", "organization_id", "started_at"),
+        Index("ix_downtime_org_shift", "organization_id", "shift_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    organization_id: Mapped[str] = mapped_column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    shift_id: Mapped[str] = mapped_column(String(36), ForeignKey("shift_runs.id", ondelete="CASCADE"), nullable=False)
+    machine_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    started_by: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    resolution_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
