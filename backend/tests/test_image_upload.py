@@ -194,3 +194,16 @@ def test_auth_requires_long_configured_jwt_secret(monkeypatch):
         "password": "Secure-Test-Password-789!",
     })
     assert response.status_code == 503
+
+
+def test_cors_allows_role_management_preflight():
+    headers = {
+        "Origin": "http://localhost:5173",
+        "Access-Control-Request-Method": "DELETE",
+        "Access-Control-Request-Headers": "authorization,content-type",
+    }
+    response = client.options("/api/v1/organization/members/test-membership", headers=headers)
+    assert response.status_code == 200
+    allowed = response.headers.get("access-control-allow-methods", "").upper()
+    assert "PATCH" in allowed
+    assert "DELETE" in allowed
