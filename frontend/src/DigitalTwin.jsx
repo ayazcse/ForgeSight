@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import './DigitalTwin.css'
 import ProductOperations from './ProductOperations'
 import MachineControlDesk from './MachineControlDesk'
+import FactoryCommandCentre from './FactoryCommandCentre'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
@@ -474,6 +475,7 @@ export default function DigitalTwin({accessToken=''}) {
       <div className="asset-detail"><div className="twin-panel-title"><b>ASSET TELEMETRY</b><span>{selected.id} · LIVE SIMULATION</span></div><div className="asset-name"><div><small>SELECTED EQUIPMENT</small><h3>{selected.name}</h3></div><span className={'asset-state '+(fault&&selected.id==='CV-03'?'critical':selected.state)}>{fault&&selected.id==='CV-03'?'CRITICAL':selected.state.toUpperCase()}</span></div><div className="telemetry-grid"><div><Activity/><small>TEMPERATURE</small><b>{selected.temp}</b></div><div><Gauge/><small>VIBRATION</small><b>{selected.vibration}</b></div><div><Zap/><small>MOTOR LOAD</small><b>{selected.load}</b></div><div><RotateCcw/><small>OPERATING HOURS</small><b>{selected.hours}</b></div></div><div className="asset-foot"><span>MAINTENANCE CONDITION</span><b>{fault&&selected.id==='CV-03'?'Inspection required':'Within operating envelope'}</b></div></div>
     </div>
     <MachineControlDesk items={machines} selectedId={selected.id} onSelect={setSelected} fault={fault} lineRunning={running}/>
+    <FactoryCommandCentre running={running} speed={speed} fault={fault} defective={defective} telemetry={telemetry}/>
     <MaintenanceIntelligence items={machines} telemetry={telemetry} fault={fault}/>
     <TelemetryHistory accessToken={accessToken} machineId={selected.id}/>
     <SmartAlertCentre telemetry={telemetry} fault={fault}/>
