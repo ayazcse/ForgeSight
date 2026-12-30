@@ -1,5 +1,6 @@
 """Database configuration for local SQLite and managed PostgreSQL deployments."""
 import os
+from threading import Lock
 from collections.abc import Generator
 
 from sqlalchemy import create_engine
@@ -27,11 +28,16 @@ class Base(DeclarativeBase):
 
 
 def get_db() -> Generator[Session, None, None]:
+    initialize_database()
     db = SessionLocal()
     try:
         yield db
     finally:
         db.close()
+
+
+_initialized = False
+_init_lock = Lock()
 
 
 def initialize_database() -> None:
@@ -40,9 +46,15 @@ def initialize_database() -> None:
     Existing production schemas should be changed through reviewed migrations;
     create_all intentionally does not alter existing columns or constraints.
     """
-    from . import models  # noqa: F401
-
-    Base.metadata.create_all(bind=engine)
+    global _initialized
+    if _initialized:
+        return
+    with _init_lock:
+        if _initialized:
+            return
+        from . import models  # noqa: F401
+        Base.metadata.create_all(bind=engine)
+        _initialized = True
 
 
 def database_status() -> dict:
