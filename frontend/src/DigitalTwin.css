@@ -149,3 +149,26 @@
 .twin-box-tracker strong.rejected{color:#ff9298;background:#411f2b;border-color:#8a3e4a}
 .twin-box-tracker small{font:8px 'DM Mono';color:#809bb0}
 @media(max-width:650px){.twin-box-tracker{gap:7px;margin:8px 0;padding:9px}.twin-box-tracker small{width:100%;line-height:1.4}}
+
+
+.scenario-lab{margin:16px 0;padding:18px;border:1px solid #24465b;border-radius:9px;background:linear-gradient(135deg,#102638,#0a1927);color:#dce9f2}
+.scenario-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.scenario-heading span:first-child{font:700 8px 'DM Mono';letter-spacing:1.1px;color:#48d5ce}
+.scenario-heading h3{margin:5px 0;font-size:17px;color:#f0f6fa}
+.scenario-heading p{margin:0;color:#89a4b8;font-size:11px}
+.scenario-badge{padding:6px 8px;border:1px solid #28645f;border-radius:4px;color:#7de4d5;font:700 8px 'DM Mono';white-space:nowrap}
+.scenario-controls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin:18px 0}
+.scenario-controls label{display:grid;gap:7px;color:#9eb3c4;font-size:10px}
+.scenario-controls label span{display:flex;justify-content:space-between;gap:8px}
+.scenario-controls label b{color:#eaf5fa;font:700 11px 'DM Mono'}
+.scenario-controls input{width:100%;accent-color:#39cfc3}
+.scenario-controls small{font:8px 'DM Mono';color:#718da2}
+.scenario-controls select{width:100%;padding:9px;border:1px solid #2b4b61;border-radius:5px;background:#0a1a28;color:#e4eff6}
+.scenario-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.scenario-results>div{display:grid;gap:5px;padding:11px;border:1px solid #203e53;border-radius:6px;background:#0b1c2a}
+.scenario-results small{font:700 8px 'DM Mono';letter-spacing:.5px;color:#86a1b5}
+.scenario-results b{font:700 21px 'DM Mono';color:#edf6fb}
+.scenario-results em{font-style:normal;font-size:9px;color:#7f9aae}
+.scenario-results .scenario-good{color:#55dfb2}.scenario-results .scenario-bad{color:#ff9298}
+.scenario-note{margin-top:12px;color:#8199aa;font-size:9px;line-height:1.5}
+@media(max-width:700px){.scenario-controls{grid-template-columns:1fr 1fr}.scenario-controls label:last-child{grid-column:1/-1}.scenario-results{grid-template-columns:1fr 1fr}.scenario-heading{flex-direction:column}}
