@@ -1,6 +1,6 @@
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { ContactShadows, Environment, Html, OrbitControls, useGLTF } from '@react-three/drei'
+import { ContactShadows, Environment, Html, OrbitControls } from '@react-three/drei'
 import { Activity, AlertTriangle, Camera, Gauge, Pause, Play, RotateCcw, Zap, Maximize, Bell, CheckCircle2, Minimize2 } from 'lucide-react'
 import * as THREE from 'three'
 import './DigitalTwin.css'
@@ -177,17 +177,6 @@ function VehicleBody({ paint = '#c8d5df', ev = false }) {
     {ev && <mesh position={[-.08,.12,0]}><boxGeometry args={[.42,.035,.34]}/><meshStandardMaterial color="#3ed6c5" emissive="#0d665f" emissiveIntensity={.35}/></mesh>}
   </group>
 }
-function VehicleGLB() {
-  const { scene } = useGLTF('/assets/automotive/vehicle-body.gltf')
-  const model = useMemo(() => {
-    const clone = scene.clone(true)
-    clone.traverse(node => {
-      if (node.isMesh) { node.castShadow = true; node.receiveShadow = true }
-    })
-    return clone
-  }, [scene])
-  return <primitive object={model} dispose={null}/>
-}
 function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
   const elapsed=useRef(0)
   const lastPickupCycle=useRef(-1), lastReleaseCycle=useRef(-1)
@@ -304,10 +293,8 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
       <mesh position={[.17,-.13,0]} castShadow><boxGeometry args={[.09,.28,.12]}/><meshStandardMaterial color="#d9e3eb" metalness={.86}/></mesh>
       <mesh position={[0,-.025,0]}><boxGeometry args={[.28,.08,.2]}/><meshStandardMaterial color="#344d62" metalness={.8}/></mesh>
     </group>
-    {Array.from({length:3},(_,index)=><group key={index} ref={node=>{vehicleRefs.current[index]=node}} visible={false} position={[-.62,-.52,.95]}>
-      <Suspense fallback={<VehicleBody paint={index===1?'#d6e0e8':'#aebdca'} ev={index===1}/>}>
-        <VehicleGLB/>
-      </Suspense>
+    {Array.from({length:3},(_,index)=><group key={index} ref={node=>{vehicleRefs.current[index]=node}} visible={index===0} position={[-.62,-.52,.95]}>
+      <VehicleBody paint={index===1?'#d6e0e8':'#aebdca'} ev={index===1}/>
       <Html position={[0,.62,0]} center distanceFactor={7} style={{pointerEvents:'none'}}><div ref={node=>{vehicleTags.current[index]=node}} className="twin-part-label queued">CAR-0{index+1} <b>PICKUP READY</b></div></Html>
     </group>)}
     <Html position={[.2,2.35,1.25]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-machine-logo">BODY-IN-WHITE · WELD CELL</div></Html>
