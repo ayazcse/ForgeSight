@@ -81,6 +81,7 @@ def create_gateway_key(
         secret_hash=_key_digest(secret),
     )
     db.add(credential)
+    db.flush()
     write_audit(
         db, actor.organization_id, actor.user_id,
         "gateway_key.created", "gateway_credential", credential.id,
