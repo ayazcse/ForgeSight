@@ -79,6 +79,13 @@ def downtime_close(eid:str,p:DowntimeClose,a:Actor=Depends(require_roles("owner"
  if e.ended_at: raise HTTPException(409,"Downtime event is already closed.")
  e.ended_at=datetime.now(timezone.utc);e.resolution_note=p.resolution_note;write_audit(db,a.organization_id,a.user_id,"downtime.closed","downtime_event",e.id,{"resolution_note":p.resolution_note});db.commit()
  return {"id":e.id,"machine_id":e.machine_id,"started_at":utc_iso(e.started_at),"ended_at":utc_iso(e.ended_at)}
+
+@router.get("/shifts/{sid}/downtime")
+def list_downtime(sid:str,a:Actor=Depends(get_current_actor),db:Session=Depends(get_db)):
+ get_shift(db,a.organization_id,sid)
+ rows=db.scalars(select(DowntimeEvent).where(DowntimeEvent.organization_id==a.organization_id,DowntimeEvent.shift_id==sid).order_by(DowntimeEvent.started_at.desc())).all()
+ return {"items":[{"id":e.id,"machine_id":e.machine_id,"reason":e.reason,"started_at":utc_iso(e.started_at),"ended_at":utc_iso(e.ended_at),"resolution_note":e.resolution_note} for e in rows]}
+
 @router.get("/shifts/{sid}/report.pdf")
 def report(sid:str,a:Actor=Depends(get_current_actor),db:Session=Depends(get_db)):
  row=get_shift(db,a.organization_id,sid);good,bad=totals(db,a.organization_id,sid)
