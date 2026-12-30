@@ -1,5 +1,6 @@
 """Organization-scoped authentication and role-based access control."""
 import re
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from uuid import uuid4
 
@@ -60,6 +61,14 @@ class MemberCreateRequest(BaseModel):
 
 class MemberRoleRequest(BaseModel):
     role: str = Field(min_length=4, max_length=20)
+
+
+def utc_iso(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    if value.tzinfo is None or value.utcoffset() is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat()
 
 
 def write_audit(
@@ -249,7 +258,7 @@ def list_members(
                 "full_name": user.full_name,
                 "role": member.role,
                 "is_active": user.is_active,
-                "created_at": member.created_at.isoformat(),
+                "created_at": utc_iso(member.created_at),
             }
             for member, user in rows
         ]
