@@ -284,6 +284,31 @@ function HealthPanel({fault,selected,onSelect,telemetry=[]}) {
   </aside>
 }
 
+function ScenarioLab() {
+  const [defectRate,setDefectRate]=useState(4)
+  const [lineSpeed,setLineSpeed]=useState(1)
+  const [duration,setDuration]=useState(60)
+  const planned=Math.round(42*lineSpeed*duration)
+  const rejects=Math.round(planned*defectRate/100)
+  const good=planned-rejects
+  const delta=planned-Math.round(42*duration)
+  return <section className="scenario-lab">
+    <div className="scenario-heading"><div><span>ENGINEERING WORKSPACE</span><h3>What-if Scenario Lab</h3><p>Estimate production impact before changing line settings.</p></div><span className="scenario-badge">MODEL · ESTIMATE</span></div>
+    <div className="scenario-controls">
+      <label><span>Defect rate <b>{defectRate}%</b></span><input aria-label="Scenario defect rate" type="range" min="0" max="30" value={defectRate} onChange={e=>setDefectRate(Number(e.target.value))}/><small>0% · 30%</small></label>
+      <label><span>Line speed <b>{lineSpeed.toFixed(1)}×</b></span><input aria-label="Scenario line speed" type="range" min="0.5" max="2" step="0.1" value={lineSpeed} onChange={e=>setLineSpeed(Number(e.target.value))}/><small>0.5× · 2.0×</small></label>
+      <label><span>Run duration</span><select value={duration} onChange={e=>setDuration(Number(e.target.value))}><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="120">2 hours</option><option value="480">8 hours</option></select></label>
+    </div>
+    <div className="scenario-results">
+      <div><small>ESTIMATED OUTPUT</small><b>{planned.toLocaleString()}</b><em>parts</em></div>
+      <div><small>GOOD PARTS</small><b className="scenario-good">{good.toLocaleString()}</b><em>expected pass</em></div>
+      <div><small>REJECTS</small><b className="scenario-bad">{rejects.toLocaleString()}</b><em>{defectRate}% of output</em></div>
+      <div><small>VS BASELINE</small><b>{delta>=0?'+':''}{delta.toLocaleString()}</b><em>parts · {lineSpeed.toFixed(1)}× speed</em></div>
+    </div>
+    <div className="scenario-note">Planning estimate uses a demo baseline of 42 parts/minute at 1× speed. Not a live forecast; validate actual cycle time, yield and equipment limits.</div>
+  </section>
+}
+
 export default function DigitalTwin({accessToken=''}) {
   const [running,setRunning]=useState(true),[speed,setSpeed]=useState(1),[defective,setDefective]=useState(false),[boxStatus,setBoxStatus]=useState('WAITING FOR ROBOT'),[fault,setFault]=useState(false),[selected,setSelected]=useState(machines[0]),[reset,setReset]=useState(0),[cameraMode,setCameraMode]=useState('orbit'),[isFullscreen,setIsFullscreen]=useState(false)
   const sceneLayoutRef=useRef(null)
@@ -354,6 +379,7 @@ export default function DigitalTwin({accessToken=''}) {
       <div className="process-guide-steps">{machines.map((m,i)=><React.Fragment key={m.id}><button className={selected.id===m.id?'active':''} onClick={()=>setSelected(m)}><small>0{i+1}</small><b>{m.id}</b><span>{m.name}</span></button>{i<machines.length-1&&<i className="process-arrow">→</i>}</React.Fragment>)}</div>
       <div className="process-guide-legend"><span className="pass">● PASS → Green output</span><span className="reject">● REJECT → Red side lane / reject bin</span><span>Defect simulation: <b>{defective?'ON':'OFF'}</b></span></div>
     </div>
+    <ScenarioLab />
     <div className="twin-lower">
       <div className="station-list"><div className="twin-panel-title"><b>ASSET REGISTER</b><span>4 STATIONS</span></div>{machines.map(m=><button key={m.id} onClick={()=>setSelected(m)} className={selected.id===m.id?'selected':''}><i style={{background:fault&&m.id==='CV-03'?'#ef686d':statusColor[m.state]}}/><span><b>{m.name}</b><small>{m.id} · {m.state.toUpperCase()}</small></span><em>›</em></button>)}</div>
       <div className="asset-detail"><div className="twin-panel-title"><b>ASSET TELEMETRY</b><span>{selected.id} · LIVE SIMULATION</span></div><div className="asset-name"><div><small>SELECTED EQUIPMENT</small><h3>{selected.name}</h3></div><span className={'asset-state '+(fault&&selected.id==='CV-03'?'critical':selected.state)}>{fault&&selected.id==='CV-03'?'CRITICAL':selected.state.toUpperCase()}</span></div><div className="telemetry-grid"><div><Activity/><small>TEMPERATURE</small><b>{selected.temp}</b></div><div><Gauge/><small>VIBRATION</small><b>{selected.vibration}</b></div><div><Zap/><small>MOTOR LOAD</small><b>{selected.load}</b></div><div><RotateCcw/><small>OPERATING HOURS</small><b>{selected.hours}</b></div></div><div className="asset-foot"><span>MAINTENANCE CONDITION</span><b>{fault&&selected.id==='CV-03'?'Inspection required':'Within operating envelope'}</b></div></div>
