@@ -29,7 +29,8 @@ The API exposes `GET /api/v1/readiness`. It reports the configured state of the 
 | Image upload validation | Implemented |
 | Trained image classifier | Optional; requires a supplied checkpoint |
 | Human-reviewed model output | Implemented when a compatible model is configured |
-| Tenant-scoped inspection / audit records | Implemented with SQLAlchemy |\n| Database persistence / retention | SQLite demo by default; configure managed PostgreSQL for durable deployments |
+| Tenant-scoped inspection / audit records | Implemented with SQLAlchemy |
+| Database persistence / retention | SQLite demo by default; configure managed PostgreSQL for durable deployments |
 | Authentication / role-based access | Organization registration, JWT access tokens, Argon2 password hashes and five RBAC roles; requires secret configuration |
 | PLC / OPC UA / MQTT integration | Not connected |
 | Closed-loop machine control | Disabled |
