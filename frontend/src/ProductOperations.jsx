@@ -4,10 +4,10 @@ import './ProductOperations.css'
 
 const STORAGE_KEY = 'forgesight.product-orders.v1'
 const catalog = [
-  { sku: 'FS-HSG-240', name: 'Precision Motor Housing', family: 'Drive systems', material: 'Aluminium 6061-T6', mass: '1.42 kg', cycle: 42, bom: ['Cast aluminium blank', 'M6 fastener set', 'Machined bearing seat', 'Protective finish'], specs: [{ label: 'Bore diameter', value: '25.00 ± 0.03 mm' }, { label: 'Flatness', value: '≤ 0.08 mm' }, { label: 'Surface finish', value: 'Ra ≤ 1.6 µm' }] },
-  { sku: 'FS-VLV-115', name: 'Industrial Valve Body', family: 'Fluid control', material: 'Stainless steel 316L', mass: '2.18 kg', cycle: 34, bom: ['316L forged blank', 'Stem seat insert', 'Threaded port set', 'Passivation finish'], specs: [{ label: 'Port diameter', value: '18.00 ± 0.05 mm' }, { label: 'Pressure test', value: '16 bar · hold 60 s' }, { label: 'Surface finish', value: 'Ra ≤ 3.2 µm' }] },
-  { sku: 'FS-BRK-082', name: 'Servo Motor Mounting Bracket', family: 'Motion systems', material: 'Aluminium 5052-H32', mass: '0.86 kg', cycle: 52, bom: ['Laser-cut plate', 'Four M8 inserts', 'Alignment dowels', 'Anodised finish'], specs: [{ label: 'Hole position', value: '± 0.10 mm' }, { label: 'Bend angle', value: '90° ± 0.5°' }, { label: 'Coating', value: 'Clear anodise · 12 µm' }] },
-  { sku: 'FS-GCV-310', name: 'Precision Gear Cover', family: 'Power transmission', material: 'Aluminium ADC12', mass: '1.06 kg', cycle: 46, bom: ['Die-cast cover blank', 'Gasket channel', 'Vent plug', 'Deburred finish'], specs: [{ label: 'Seal groove', value: '3.20 ± 0.04 mm' }, { label: 'Profile tolerance', value: '0.15 mm' }, { label: 'Leak check', value: 'No visible leakage' }] },
+  { sku: 'FS-AV-101', name: 'Astra City Hatchback', family: 'Compact passenger vehicle', material: 'High-strength steel body · aluminium closures', mass: '1,180 kg', cycle: 0.50, bom: ['Welded body-in-white shell', '1.2L petrol powertrain', 'Painted exterior panels', 'Interior, glass and restraint kit', 'Four-wheel and brake assembly'], specs: [{ label: 'Body gap tolerance', value: '3.5 ± 0.8 mm' }, { label: 'Paint film thickness', value: '90–140 µm' }, { label: 'End-of-line brake test', value: 'Pass / fail verification' }] },
+  { sku: 'FS-AV-220', name: 'Eon Electric Sedan', family: 'Battery electric vehicle', material: 'Mixed steel and aluminium body structure', mass: '1,620 kg', cycle: 0.35, bom: ['BIW underbody and closures', 'Lithium-ion battery pack', 'Front e-axle and inverter', 'Paint, glazing and cabin trim', 'Thermal and high-voltage safety kit'], specs: [{ label: 'Battery capacity', value: '60 kWh nominal' }, { label: 'High-voltage isolation', value: 'Site-defined test limit' }, { label: 'Wheel alignment', value: 'Within OEM specification' }] },
+  { sku: 'FS-AV-330', name: 'Terra Urban SUV', family: 'Sport utility vehicle', material: 'High-strength steel · reinforced underbody', mass: '1,850 kg', cycle: 0.30, bom: ['Reinforced body-in-white shell', 'Turbo petrol powertrain', 'Suspension and subframe set', 'Painted exterior and panoramic glass', 'Interior, ADAS and wheel assembly'], specs: [{ label: 'Door flushness', value: 'OEM master tolerance' }, { label: 'Suspension torque', value: 'Traceable torque record' }, { label: 'Water leak test', value: 'No cabin ingress' }] },
+  { sku: 'FS-AV-440', name: 'Volt X Electric Crossover', family: 'Battery electric crossover', material: 'Aluminium-intensive EV platform', mass: '2,050 kg', cycle: 0.25, bom: ['EV skateboard chassis', 'High-voltage battery module set', 'Dual motor drive units', 'Painted body and glazing kit', 'Cabin, ADAS and final wheel set'], specs: [{ label: 'Battery capacity', value: '78 kWh nominal' }, { label: 'Drive unit calibration', value: 'End-of-line diagnostic pass' }, { label: 'Charging test', value: 'AC / DC handshake pass' }] },
 ]
 
 function readOrders() {
@@ -69,7 +69,7 @@ export default function ProductOperations({ lineRunning, speed, defective }) {
       <button className="product-primary" onClick={() => setShowCreate(value => !value)}><Plus size={14}/>{showCreate ? 'CLOSE' : 'NEW PRODUCTION ORDER'}</button>
     </div>
     <div className="product-summary">
-      <article><small>PRODUCT CATALOG</small><b>{catalog.length.toString().padStart(2, '0')}</b><span>ENGINEERED SKUs</span></article>
+      <article><small>PRODUCT CATALOG</small><b>{catalog.length.toString().padStart(2, '0')}</b><span>VEHICLE MODELS</span></article>
       <article><small>UNITS SIMULATED</small><b>{Math.floor(totalProduced).toLocaleString()}</b><span>ACROSS SAVED BATCHES</span></article>
       <article><small>COMPLETED ORDERS</small><b>{orders.filter(order => order.status === 'COMPLETED').length}</b><span>{completedToday.toLocaleString()} TARGET UNITS</span></article>
       <article><small>ACTIVE WORK ORDER</small><b>{activeOrder ? 'RUNNING' : 'IDLE'}</b><span>{activeOrder ? activeOrder.id : 'NO ORDER IN EXECUTION'}</span></article>
@@ -78,14 +78,14 @@ export default function ProductOperations({ lineRunning, speed, defective }) {
       <div className="product-create-title"><b>RELEASE A NEW WORK ORDER</b><span>LOCAL SIMULATION · NO ERP CONNECTION</span></div>
       <label>PRODUCT / SKU<select value={sku} onChange={event => setSku(event.target.value)}>{catalog.map(item => <option key={item.sku} value={item.sku}>{item.sku} — {item.name}</option>)}</select></label>
       <label>TARGET QUANTITY<input type="number" min="10" max="10000" step="10" value={quantity} onChange={event => setQuantity(event.target.value)}/><small>10–10,000 units</small></label>
-      <div className="product-create-preview"><span>{product.family}</span><b>{product.material}</b><span>Nominal cycle · {product.cycle} pcs/min</span></div>
+      <div className="product-create-preview"><span>{product.family}</span><b>{product.material}</b><span>Nominal rate · {product.cycle} vehicles/min</span></div>
       <button className="product-primary" onClick={createOrder}>CREATE WORK ORDER <Plus size={13}/></button>
     </div>}
     <div className="product-detail-grid">
       <article className="product-card product-spec-card">
         <div className="product-card-heading"><span><Boxes size={15}/> PRODUCT DEFINITION</span><small>SELECTED SKU</small></div>
-        <div className="product-hero"><div className="product-part-visual"><div className="part-ring"/><div className="part-core"/><span>FS</span></div><div><small>{product.sku}</small><h4>{product.name}</h4><p>{product.family} · {product.mass}</p></div></div>
-        <div className="product-facts"><span>BASE MATERIAL <b>{product.material}</b></span><span>ROUTING <b>ROBOT → VISION → STAMP → FINAL QC</b></span></div>
+        <div className="product-hero"><div className="product-part-visual vehicle-silhouette"><div className="part-ring"/><div className="part-core"/><span>{product.sku.slice(-3)}</span></div><div><small>{product.sku}</small><h4>{product.name}</h4><p>{product.family} · {product.mass}</p></div></div>
+        <div className="product-facts"><span>BASE MATERIAL <b>{product.material}</b></span><span>ROUTING <b>BODY WELD → PAINT → POWERTRAIN → FINAL QC</b></span></div>
         <div className="product-card-heading product-subheading"><span><ClipboardCheck size={14}/> QUALITY SPECIFICATION</span><small>REFERENCE LIMITS</small></div>
         <div className="product-spec-list">{product.specs.map(spec => <div key={spec.label}><span>{spec.label}</span><b>{spec.value}</b></div>)}</div>
       </article>
@@ -93,7 +93,7 @@ export default function ProductOperations({ lineRunning, speed, defective }) {
         <div className="product-card-heading"><span><Factory size={15}/> BILL OF MATERIALS</span><small>{product.bom.length} COMPONENTS</small></div>
         <ol className="product-bom">{product.bom.map((part, index) => <li key={part}><i>{String(index + 1).padStart(2, '0')}</i><span>{part}</span><b>REQUIRED</b></li>)}</ol>
         <div className="product-card-heading product-subheading"><span><ShieldCheck size={14}/> PROCESS ROUTING</span><small>4 CONTROL POINTS</small></div>
-        <div className="product-routing">{['Robot load','Vision inspection','Servo stamping','Final verification'].map((step, index) => <div key={step}><i>{String(index + 1).padStart(2, '0')}</i><span>{step}</span><b>{['RB-02','CV-03','ST-01','QG-04'][index]}</b></div>)}</div>
+        <div className="product-routing">{['Body-in-white welding','Paint & surface inspection','Powertrain marriage','Final vehicle quality gate'].map((step, index) => <div key={step}><i>{String(index + 1).padStart(2, '0')}</i><span>{step}</span><b>{['RB-02','CV-03','ST-01','QG-04'][index]}</b></div>)}</div>
       </article>
     </div>
     <div className="product-orders">
