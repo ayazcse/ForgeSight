@@ -139,13 +139,13 @@ function Scene({running,speed,defective,fault,onSelect,selected}) {
     <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.34,0]} receiveShadow><planeGeometry args={[20,12]}/><meshStandardMaterial color="#101d2b" roughness={.92}/></mesh>
     <gridHelper args={[20,40,'#28465d','#172b40']} position={[0,-.325,0]}/>
     <Box position={[0,-.17,0]} size={[12,.12,4.9]} color="#172d40"/>
-    <Box position={[0,-.095,2.32]} size={[11.8,.035,.055]} color="#25c9d2" metalness={.2}5/>
-    <Box position={[0,-.095,-2.32]} size={[11.8,.035,.055]} color="#25c9d2" metalness={.2}5/>
+    <Box position={[0,-.095,2.32]} size={[11.8,.035,.055]} color="#25c9d2" metalness={0.25}/>
+    <Box position={[0,-.095,-2.32]} size={[11.8,.035,.055]} color="#25c9d2" metalness={0.25}/>
     <Conveyor running={running} speed={speed}/>
     <SafetyFence side={-1}/><SafetyFence side={1}/>
     {machines.map(m=><Machine key={m.id} item={m} onSelect={onSelect} active={selected?.id===m.id} fault={fault}/>)}
     <Box position={[5.55,.02,0]} size={[.78,.16,2.6]} color="#147d68" metalness={.35}/>
-    <Box position={[5.55,.12,2.05]} size={[.82,.22,1.35]} color="#a93645" metalness={.2}5/>
+    <Box position={[5.55,.12,2.05]} size={[.82,.22,1.35]} color="#a93645" metalness={0.25}/>
     <Box position={[-5.55,.12,0]} size={[.7,.16,2.4]} color="#253b4f"/>
     <Box position={[-5.25,.8,0]} size={[.62,1.5,.72]} color="#aebcc8"/>
     <Box position={[-5.25,1.05,.38]} size={[.38,.55,.035]} color="#0b1c2a" metalness={.2}/>
