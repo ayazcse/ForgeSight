@@ -97,7 +97,7 @@ function Machine({ item, onSelect, active, fault, speed, running, defective, onB
 function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
   const elapsed=useRef(0)
   const lastDeliveryCycle=useRef(-1), lastDecisionCycle=useRef(-1), boxTag=useRef(null)
-  const upperLink=useRef(), lowerLink=useRef(), elbowJoint=useRef(), wrist=useRef(), gripper=useRef(), payload=useRef(), placedBox=useRef()
+  const upperLink=useRef(), lowerLink=useRef(), elbowJoint=useRef(), wrist=useRef(), gripper=useRef(), payload=useRef(), placedBoxes=useRef([]), boxTags=useRef([])
   const start = useMemo(()=>new THREE.Vector3(0,1.18,0),[])
   const elbow = useMemo(()=>new THREE.Vector3(),[])
   const end = useMemo(()=>new THREE.Vector3(),[])
@@ -143,32 +143,39 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
       if(attached)payload.current.position.set(x,y-.23,z)
       else payload.current.position.set(-.62,-.52,.95)
     }
-    if(placedBox.current){
-      const cycle=Math.floor(elapsed.current/8)
-      if(phase>=5.35&&lastDeliveryCycle.current!==cycle){
-        lastDeliveryCycle.current=cycle
-        placedBox.current.position.set(1.15,-.07,1.55)
-        placedBox.current.visible=true
+    const cycle=Math.floor(elapsed.current/8)
+    if(phase>=5.35&&lastDeliveryCycle.current!==cycle){
+      lastDeliveryCycle.current=cycle
+      const slot=cycle%3
+      const box=placedBoxes.current[slot]
+      if(box){
+        box.position.set(1.15,-.07,1.55)
+        box.visible=true
+        box.userData={cycle,defectiveAtPickup:defective,decided:false,status:'QUEUED'}
         onBoxStatus('QUEUED')
       }
-      if(placedBox.current.visible&&running){
-        placedBox.current.position.x+=delta*1.55*speed
-        const inspected=placedBox.current.position.x>=3.4
-        const cycle=Math.floor(elapsed.current/8)
-        const rejected=inspected&&defective
-        if(inspected&&lastDecisionCycle.current!==cycle){lastDecisionCycle.current=cycle;onBoxStatus(rejected?'REJECTED':'PASSED')}
-        placedBox.current.position.z=THREE.MathUtils.damp(placedBox.current.position.z,rejected?4.17:1.55,5,delta)
-        if(placedBox.current.position.x>12.2)placedBox.current.visible=false
-      }
-      const tag=boxTag.current
-      if(tag){
-        const inspected=placedBox.current.position.x>=3.4
-        const rejected=inspected&&defective
-        const status=rejected?'REJECTED':inspected?'PASSED':'QUEUED'
-        tag.className='twin-part-label '+(rejected?'reject':inspected?'pass':'queued')
-        tag.innerHTML=`BOX-01 <b>${status}</b>`
-      }
     }
+    placedBoxes.current.forEach((box,index)=>{
+      if(!box||!box.visible)return
+      if(running){
+        box.position.x+=delta*1.55*speed
+        const inspected=box.position.x>=3.4
+        if(inspected&&!box.userData.decided){
+          box.userData.decided=true
+          box.userData.status=box.userData.defectiveAtPickup?'REJECTED':'PASSED'
+          onBoxStatus(box.userData.status)
+        }
+        const rejected=box.userData.status==='REJECTED'
+        box.position.z=THREE.MathUtils.damp(box.position.z,rejected?4.17:1.55,5,delta)
+        if(box.position.x>12.2)box.visible=false
+      }
+      const tag=boxTags.current[index]
+      if(tag){
+        const status=box.userData.status||'QUEUED'
+        tag.className='twin-part-label '+(status==='REJECTED'?'reject':status==='PASSED'?'pass':'queued')
+        tag.innerHTML=`BOX-${String((box.userData.cycle||0)+1).padStart(2,'0')} <b>${status}</b>`
+      }
+    })
   })
   return <group position={[0,.72,0]}>
     <mesh position={[0,.12,0]} castShadow><cylinderGeometry args={[.34,.42,.22,32]}/><meshStandardMaterial color="#d99a35" metalness={.78} roughness={.25}/></mesh>
@@ -186,11 +193,11 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
       <mesh castShadow><boxGeometry args={[.46,.36,.42]}/><meshStandardMaterial color="#c8d5df" metalness={.35} roughness={.48}/></mesh>
       <mesh position={[0,.185,0]}><boxGeometry args={[.32,.018,.29]}/><meshStandardMaterial color="#e6a94c" metalness={.25}/></mesh>
     </group>
-    <group ref={placedBox} visible={false} position={[1.15,-.07,1.55]}>
+    {Array.from({length:3},(_,index)=><group key={index} ref={node=>{placedBoxes.current[index]=node}} visible={false} position={[1.15,-.07,1.55]}>
       <mesh castShadow><boxGeometry args={[.46,.36,.42]}/><meshStandardMaterial color="#c8d5df" metalness={.35} roughness={.48}/></mesh>
       <mesh position={[0,.185,0]}><boxGeometry args={[.32,.018,.29]}/><meshStandardMaterial color="#e6a94c" metalness={.25}/></mesh>
-      <Html position={[0,.62,0]} center distanceFactor={7} style={{pointerEvents:'none'}}><div ref={boxTag} className="twin-part-label queued">BOX-01 <b>ROBOT DELIVERED</b></div></Html>
-    </group>
+      <Html position={[0,.62,0]} center distanceFactor={7} style={{pointerEvents:'none'}}><div ref={node=>{boxTags.current[index]=node}} className="twin-part-label queued">BOX-0{index+1} <b>QUEUED</b></div></Html>
+    </group>)}
     <Html position={[.2,2.35,1.25]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-machine-logo">PICK · LIFT · PLACE</div></Html>
   </group>
 }
