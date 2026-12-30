@@ -74,3 +74,11 @@
 .product-ops-note{margin-top:11px;padding-top:9px;border-top:1px solid #20384b;color:#718ba0;font:7px 'DM Mono';line-height:1.6}
 @media(max-width:850px){.product-summary{grid-template-columns:repeat(2,1fr)}.product-create{grid-template-columns:1fr 1fr}.product-create-preview{grid-column:1}.product-detail-grid{grid-template-columns:1fr}.product-order{grid-template-columns:1fr auto}.product-order-metrics{grid-column:1}.product-order-actions{grid-column:2;grid-row:1/3;align-self:center}}
 @media(max-width:560px){.product-ops{padding:12px}.product-ops-head{flex-direction:column}.product-summary{gap:6px}.product-summary article{padding:9px}.product-create{grid-template-columns:1fr}.product-create-title{flex-direction:column}.product-create-preview{grid-column:auto}.product-order{grid-template-columns:1fr}.product-order-metrics{grid-column:auto}.product-order-actions{grid-column:auto;grid-row:auto}.product-order-actions button{width:100%;justify-content:center}.product-facts span{flex-direction:column;gap:4px}.product-facts b{text-align:left}}
+
+
+/* Automotive model silhouette */
+.product-part-visual.vehicle-silhouette{position:relative;overflow:visible;background:radial-gradient(circle at 50% 40%,#183d4b,#102231 72%);border:1px solid #285568}
+.product-part-visual.vehicle-silhouette .part-ring,.product-part-visual.vehicle-silhouette .part-core{display:none}
+.product-part-visual.vehicle-silhouette:before{content:"";position:absolute;left:14%;right:14%;bottom:28%;height:24%;border-radius:9px 13px 5px 5px;background:linear-gradient(180deg,#d7e4eb,#6e8799);border:1px solid #e2edf4;box-shadow:0 10px 0 -5px #0a121d,0 15px 0 -8px #9aafbe}
+.product-part-visual.vehicle-silhouette:after{content:"";position:absolute;left:31%;right:27%;bottom:49%;height:24%;clip-path:polygon(17% 0,78% 0,100% 100%,0 100%);background:linear-gradient(135deg,#9eb7c7,#27495f);border:1px solid #b5c9d7}
+.product-part-visual.vehicle-silhouette span{position:absolute;right:7px;top:7px;z-index:2;color:#79dccc;font:700 8px 'DM Mono';letter-spacing:.5px}
