@@ -92,13 +92,13 @@ function RobotArm() {
   useFrame(({clock})=>{if(shoulder.current){shoulder.current.rotation.z=Math.sin(clock.elapsedTime*1.1)*.28;elbow.current.rotation.z=Math.sin(clock.elapsedTime*1.1+.8)*.38}})
   return <group position={[0,.72,0]}>
     <group ref={shoulder} position={[0,.18,0]}>
-      <mesh position={[0,.52,0]} rotation={[0,0,-.28]} castShadow><boxGeometry args={[.32,1.05,.34]}/><meshStandardMaterial color="#e7a83f" metalness:.72}/></mesh>
-      <mesh position={[.14,1.04,0]} castShadow><sphereGeometry args={[.23,24,24]}/><meshStandardMaterial color="#3e566a" metalness:.85}/></mesh>
+      <mesh position={[0,.52,0]} rotation={[0,0,-.28]} castShadow><boxGeometry args={[.32,1.05,.34]}/><meshStandardMaterial color="#e7a83f" metalness={.72}}/></mesh>
+      <mesh position={[.14,1.04,0]} castShadow><sphereGeometry args={[.23,24,24]}/><meshStandardMaterial color="#3e566a" metalness={.85}}/></mesh>
       <group ref={elbow} position={[.14,1.04,0]}>
-        <mesh position={[.32,.28,0]} rotation={[0,0,-.65]} castShadow><boxGeometry args={[.24,.88,.28]}/><meshStandardMaterial color="#e7a83f" metalness:.72}/></mesh>
-        <mesh position={[.62,.55,0]} castShadow><sphereGeometry args={[.16,20,20]}/><meshStandardMaterial color="#d5dfe6" metalness:.8}/></mesh>
-        <mesh position={[.73,.7,0]} rotation={[0,0,-.35]}><boxGeometry args={[.15,.38,.18]}/><meshStandardMaterial color="#e0a33a" metalness:.7}/></mesh>
-        {[-.09,.09].map(z=><mesh key={z} position={[.78,.49,z]}><boxGeometry args={[.055,.26,.045]}/><meshStandardMaterial color="#d9e1e8" metalness:.85}/></mesh>)}
+        <mesh position={[.32,.28,0]} rotation={[0,0,-.65]} castShadow><boxGeometry args={[.24,.88,.28]}/><meshStandardMaterial color="#e7a83f" metalness={.72}}/></mesh>
+        <mesh position={[.62,.55,0]} castShadow><sphereGeometry args={[.16,20,20]}/><meshStandardMaterial color="#d5dfe6" metalness={.8}}/></mesh>
+        <mesh position={[.73,.7,0]} rotation={[0,0,-.35]}><boxGeometry args={[.15,.38,.18]}/><meshStandardMaterial color="#e0a33a" metalness={.7}}/></mesh>
+        {[-.09,.09].map(z=><mesh key={z} position={[.78,.49,z]}><boxGeometry args={[.055,.26,.045]}/><meshStandardMaterial color="#d9e1e8" metalness={.85}}/></mesh>)}
       </group>
     </group>
   </group>
@@ -109,7 +109,7 @@ function Conveyor({running,speed}) {
   return <group>
     <Box position={[0,.27,0]} size={[10.6,.3,1.58]} color="#33495c"/>
     <Box position={[0,.44,0]} size={[10.35,.08,1.32]} color="#121e2a" metalness={.75}/>
-    <group ref={rollers}>{Array.from({length:34},(_,i)=><mesh key={i} position={[-5.0+i*.3,.45,0]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.09,.09,1.38,16]}/><meshStandardMaterial color="#93a4b2" metalness:.9 roughness={.2}2}/></mesh>)}</group>
+    <group ref={rollers}>{Array.from({length:34},(_,i)=><mesh key={i} position={[-5.0+i*.3,.45,0]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.09,.09,1.38,16]}/><meshStandardMaterial color="#93a4b2" metalness={.9} roughness={.2}2}/></mesh>)}</group>
     {[-.76,.76].map(z=><Box key={z} position={[0,.55,z]} size={[10.5,.18,.09]} color="#9baab6"/>)}
     {Array.from({length:9},(_,i)=><group key={i} position={[-4.5+i*1.12,-.05,0]}><Box position={[0,0,-.58]} size={[.12,.72,.12]} color="#536b7d"/><Box position={[0,0,.58]} size={[.12,.72,.12]} color="#536b7d"/><Box position={[0,-.34,0]} size={[.18,.08,1.35]} color="#263b4d"/></group>)}
     <group ref={parts}>{[-3.8,-1.55,.7,2.95].map((x,i)=><group key={i} position={[x,.62,.02]}>
