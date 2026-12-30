@@ -8,6 +8,7 @@ import ProductOperations from './ProductOperations'
 import MachineControlDesk from './MachineControlDesk'
 import FactoryCommandCentre from './FactoryCommandCentre'
 import ShiftOperations from './ShiftOperations'
+import PerformanceOverview from './PerformanceOverview'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
@@ -444,6 +445,7 @@ export default function DigitalTwin({accessToken=''}) {
   return <section className="digital-twin">
     <div className="twin-head"><div><div className="twin-kicker"><span/> SPATIAL OPERATIONS · LINE A</div><h2>ForgeSight – Automated Quality Line</h2><p>Robotic pick & place → AI inspection / reject → stamping → final verification & pack-out</p></div><div className={'twin-live '+(fault?'fault':'')}><i/>{fault?'SIMULATED FAULT':'SIMULATION MODE'}</div></div>
     <div className="twin-kpis">{kpis.map(k=><div key={k.label}><small>{k.label}</small><b>{k.value}<em>{k.unit}</em></b></div>)}</div>
+    <PerformanceOverview running={running} speed={speed} fault={fault} defective={defective}/>
     <div className="twin-box-tracker"><span className="tracker-label">LATEST BOX · LIVE TRACKING</span><strong className={boxStatus.toLowerCase().replaceAll(' ','-')}>{boxStatus}</strong><small>{defective?'Defect simulation ON · scanner routes detected defects to reject':'Defect simulation OFF · scanner routes box to pass'}</small></div>
     <div className={'twin-scene-layout '+(isFullscreen?'is-fullscreen':'')} ref={sceneLayoutRef}>
     <div className="twin-stage">
