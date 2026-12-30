@@ -15,7 +15,7 @@ from .records import router as records_router
 app = FastAPI(
     title="ForgeSight API",
     description="Industrial quality and production intelligence API",
-    version="0.4.0",
+    version="0.6.0",
 )
 
 _allowed_origins = [
@@ -39,7 +39,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_allowed_origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Accept", "Authorization"],
 )
 
