@@ -111,7 +111,7 @@ function Machine({ item, onSelect, active, fault, speed, running, defective, onB
     {press && <group>
       <Box position={[0,.72,-.48]} size={[1.25,.12,.55]} color="#d49a39"/>
       <Box position={[0,1.05,-.48]} size={[.72,.48,.42]} color="#566d80" metalness={.78}/>
-      <mesh position={[0,1.34,-.48]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.2,.2,.48,28}/><meshStandardMaterial color="#aebdca" metalness={.9}/></mesh>
+      <mesh position={[0,1.34,-.48]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.2,.2,.48,28]}/><meshStandardMaterial color="#aebdca" metalness={.9}/></mesh>
       {[-.24,.24].map(x=><mesh key={x} position={[x,.82,-.48]}><cylinderGeometry args={[.08,.08,.25,16]}/><meshStandardMaterial color="#d5a047" metalness={.85}/></mesh>)}
       <Box position={[0,.52,.72]} size={[1.35,.08,.16]} color="#26394c"/>
       <Html position={[0,2.72,.76]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-machine-logo">POWERTRAIN · ENGINE MARRIAGE</div></Html>
