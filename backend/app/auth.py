@@ -254,6 +254,8 @@ def add_member(
     email = _validate_email(payload.email)
     if payload.role not in VALID_ROLES - {"owner"}:
         raise HTTPException(status_code=422, detail="Only an owner can assign the owner role.")
+    if actor.role == "admin" and payload.role == "admin":
+        raise HTTPException(status_code=403, detail="Only an owner can appoint another administrator.")
     user = db.scalar(select(User).where(User.email == email))
     if not user:
         raise HTTPException(status_code=404, detail="User must create an account before being added.")
