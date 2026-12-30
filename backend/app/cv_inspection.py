@@ -74,7 +74,10 @@ def _load_classifier(model_path: str, modified_ns: int):
             "are not installed. Install the optional training/runtime dependencies."
         ) from exc
 
-    checkpoint = torch.load(model_path, map_location="cpu", weights_only=True)
+    try:
+        checkpoint = torch.load(model_path, map_location="cpu", weights_only=True)
+    except Exception as exc:
+        raise RuntimeError("The configured model checkpoint could not be loaded safely.") from exc
     if not isinstance(checkpoint, dict):
         raise RuntimeError("The configured model checkpoint has an invalid format.")
     class_names = checkpoint.get("class_names")
@@ -123,6 +126,8 @@ def predict_image(contents: bytes) -> dict | None:
 
     try:
         with Image.open(BytesIO(contents)) as source:
+            if source.width > 4096 or source.height > 4096:
+                raise ValueError("Image dimensions exceed the 4096-pixel inference limit.")
             image = source.convert("RGB")
     except (UnidentifiedImageError, OSError) as exc:
         raise ValueError("The uploaded bytes are not a decodable image.") from exc
@@ -137,7 +142,10 @@ def predict_image(contents: bytes) -> dict | None:
 
     label = class_names[int(class_index.item())]
     score = float(confidence.item())
-    threshold = float(os.getenv("FORGESIGHT_MODEL_CONFIDENCE_THRESHOLD", "0.85"))
+    try:
+        threshold = float(os.getenv("FORGESIGHT_MODEL_CONFIDENCE_THRESHOLD", "0.85"))
+    except ValueError as exc:
+        raise RuntimeError("FORGESIGHT_MODEL_CONFIDENCE_THRESHOLD must be numeric.") from exc
     threshold = min(0.99, max(0.50, threshold))
     normal_labels = {"good", "normal", "pass", "ok", "no_defect", "no defect"}
     is_normal = label.strip().lower() in normal_labels
