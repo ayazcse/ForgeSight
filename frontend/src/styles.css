@@ -12,3 +12,34 @@
 .service-row small.service-muted{color:#9aadc0}
 .metric-foot .trend{color:#e5b86f}
 .page-heading p{max-width:790px;line-height:1.6}
+
+
+/* Account access and organization-scoped inspection records */
+.auth-open,.auth-signout{display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #31566a;background:#102b3b;color:#cce9f0;border-radius:6px;padding:8px 11px;font-size:10px;cursor:pointer}
+.auth-open:hover,.auth-signout:hover{border-color:#39c9bd;color:#f1ffff}
+.auth-user{display:flex;align-items:center;gap:8px;padding:4px 7px;border:1px solid #203b4e;border-radius:7px;background:#0e1c2b;max-width:270px}
+.auth-user-icon{width:27px;height:27px;display:grid;place-items:center;border-radius:6px;background:#133a3d;color:#57d6c1}
+.auth-user-copy{min-width:0;display:grid;gap:3px}.auth-user-copy b{font-size:10px;color:#e3edf5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.auth-user-copy small{font:8px 'DM Mono';color:#89a2b5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auth-signout{padding:7px;min-width:30px;margin-left:2px}
+.auth-backdrop{position:fixed;inset:0;z-index:1000;background:#020812c9;backdrop-filter:blur(7px);display:grid;place-items:center;padding:18px}
+.auth-dialog{width:min(100%,440px);position:relative;border:1px solid #2d5368;border-radius:13px;padding:28px;background:linear-gradient(155deg,#102336,#091624);box-shadow:0 25px 90px #000b;color:#eaf3fb}
+.auth-close{position:absolute;right:13px;top:13px;width:31px;height:31px;border:1px solid #2b4356;background:#0c1c2b;color:#b8c9d8;border-radius:6px;display:grid;place-items:center;cursor:pointer}
+.auth-symbol{width:43px;height:43px;border:1px solid #246b68;background:#123b3b;color:#54d8c8;border-radius:10px;display:grid;place-items:center;margin-bottom:18px}
+.auth-eyebrow{font:8px 'DM Mono';letter-spacing:1.4px;color:#56cbbf;margin-bottom:8px}
+.auth-dialog h2{font:700 21px Manrope;color:#edf5fc;margin-bottom:6px}.auth-dialog>p{font-size:10px;line-height:1.6;color:#91a6ba;margin-bottom:18px}
+.auth-form{display:grid;gap:11px}.auth-form label{display:grid;gap:6px;font:9px 'DM Mono';color:#9db2c5;letter-spacing:.4px}
+.auth-form input{width:100%;min-width:0;border:1px solid #2a4258;border-radius:6px;background:#0b1826;color:#eaf4fc;padding:11px 12px;font:11px 'DM Sans';outline:none}
+.auth-form input:focus{border-color:#43c6bd;box-shadow:0 0 0 2px #43c6bd22}
+.auth-submit{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #238c85;border-radius:6px;background:linear-gradient(135deg,#117b77,#12586b);color:#efffff;padding:12px;font-size:10px;font-weight:700;cursor:pointer;margin-top:3px}
+.auth-submit:disabled{opacity:.6;cursor:wait}
+.auth-error{border:1px solid #70434a;background:#361f2a;color:#ffaba9;padding:9px;border-radius:5px;font-size:9px;line-height:1.5}
+.auth-switch{text-align:center;font-size:9px;color:#8198ae;margin-top:15px}.auth-switch button{border:0;background:none;color:#62d6ca;font-size:9px;font-weight:700;cursor:pointer;margin-left:4px}
+.auth-security-note{border-top:1px solid #20374a;margin-top:17px;padding-top:12px;font:7px 'DM Mono';letter-spacing:.2px;text-align:center;color:#71899d}
+.inspection-station-select{display:flex;align-items:center;gap:10px;padding-top:10px;margin-top:3px;border-top:1px solid #203247}
+.inspection-station-select label{white-space:nowrap;color:#8198ad;font:8px 'DM Mono';letter-spacing:.5px}
+.inspection-station-select select{flex:1;min-width:0;background:#112235;border:1px solid #2a435a;color:#cbdce9;border-radius:5px;padding:8px;font:9px 'DM Sans'}
+.record-save-state{margin-top:11px;border-radius:5px;padding:9px;font:8px 'DM Mono';line-height:1.5}
+.record-save-state.ok{color:#57d7b0;background:#12372f;border:1px solid #276d5e}
+.record-save-state.bad{color:#ff9a94;background:#381f28;border:1px solid #70414b}
+.record-save-state.muted{color:#a1b4c4;background:#142334;border:1px solid #2a4258}
+@media(max-width:650px){.auth-user-copy{max-width:108px}.auth-dialog{padding:22px 18px}.inspection-station-select{align-items:stretch;flex-direction:column}}
