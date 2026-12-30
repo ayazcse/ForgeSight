@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
 import { Activity, AlertTriangle, ArrowUpRight, Boxes, CircleGauge, Factory, Gauge, LayoutDashboard, Radio, Settings2, ShieldCheck, Wifi } from 'lucide-react'
 import InspectionWorkspace from './InspectionWorkspace.jsx'
+import AuthPanel from './AuthPanel.jsx'
 import DigitalTwin from './DigitalTwin.jsx'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
@@ -91,6 +92,7 @@ function getServiceRows(readiness, health) {
 
 export default function App() {
   const [health,setHealth]=useState('connecting')
+  const [accessToken,setAccessToken]=useState(()=>sessionStorage.getItem('forgesight_access_token')||'')
   const [overview,setOverview]=useState(null)
   const [events,setEvents]=useState([])
   const [readiness,setReadiness]=useState(null)
@@ -123,7 +125,7 @@ export default function App() {
       <div className="sidebar-bottom"><div className="operator"><div className="operator-avatar">FS</div><div><b>ForgeSight Demo</b><small>Plant operator</small></div><span>•••</span></div><div className="build-tag">PLATFORM BUILD <b>0.1.0</b></div></div>
     </aside>
     <section className="main-area">
-      <header className="topbar"><div className="breadcrumb">Operations <span>/</span> <b>Overview</b></div><div className="top-actions"><div className={'connection '+health}><Wifi size={14}/>{health==='online'?'API CONNECTED':health==='demo'?'DEMO DATA':'CONNECTING'}</div><span className="top-date">SHIFT A · 06:00–14:00</span><div className="top-avatar">AA</div></div></header>
+      <header className="topbar"><div className="breadcrumb">Operations <span>/</span> <b>Overview</b></div><div className="top-actions"><div className={'connection '+health}><Wifi size={14}/>{health==='online'?'API CONNECTED':health==='demo'?'DEMO DATA':'CONNECTING'}</div><span className="top-date">SHIFT A · SIMULATION</span><AuthPanel accessToken={accessToken} onAuthenticated={token=>{sessionStorage.setItem('forgesight_access_token',token);setAccessToken(token)}} onSignOut={()=>{sessionStorage.removeItem('forgesight_access_token');setAccessToken('')}}/></div></header>
       <div className="content">
         <div className="page-heading"><div><div className="eyebrow">FACTORY PERFORMANCE <span>•</span> SIMULATION DATA</div><h1>Production overview</h1><p>Demonstration metrics from a simulated press line. Connect validated plant data before operational use.</p></div><button className="outline-btn" onClick={() => downloadReport(stats, events)}><ArrowUpRight size={15}/> Export CSV</button></div>
         <div className="metric-grid">
@@ -133,7 +135,7 @@ export default function App() {
           <Metric label="LINE AVAILABILITY" value={stats.uptime} unit="%" trend="↑ 0.8%" icon={Gauge}/>
         </div>
         <DigitalTwin/>
-        <InspectionWorkspace/>
+        <InspectionWorkspace accessToken={accessToken}/>
         <div className="bottom-grid">
           <section className="panel"><div className="panel-heading"><div><h3>Inspection activity</h3><p>Latest quality events</p></div><button className="text-btn">View all <ArrowUpRight size={13}/></button></div>
             {events.map(event=>{
