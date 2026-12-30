@@ -23,7 +23,7 @@ function Box({ position, size, color = '#71879a', metalness = .65, roughness = .
 function Bolt({ position, color = '#d7e2ea' }) {
   return <mesh position={position} castShadow><cylinderGeometry args={[.035,.035,.018,12]}/><meshStandardMaterial color={color} metalness={.9} roughness={.2}/></mesh>
 }
-function Machine({ item, onSelect, active, fault, speed, running, defective }) {
+function Machine({ item, onSelect, active, fault, speed, running, defective, onBoxStatus }) {
   const pulse = useRef()
   useFrame(({ clock }) => { if (pulse.current) pulse.current.material.emissiveIntensity = .45 + Math.sin(clock.elapsedTime * 3) * .22 })
   const color = fault && item.id === 'CV-03' ? '#ef686d' : statusColor[item.state]
@@ -55,7 +55,7 @@ function Machine({ item, onSelect, active, fault, speed, running, defective }) {
     {robot && <>
       <mesh position={[0,.34,0]} castShadow><cylinderGeometry args={[.5,.56,.35,32]}/><meshStandardMaterial color="#e3a33f" metalness={.75} roughness={.25}/></mesh>
       <Box position={[0,.58,0]} size={[.82,.12,.82]} color="#26394b"/>
-      <Box position={[1.15,.18,.68]} size={[.82,.12,.72]} color="#33495c"/><Box position={[1.15,.25,.68]} size={[.72,.025,.62]} color="#d5a047"/><RobotArm speed={speed} running={running} defective={defective}/>
+      <Box position={[1.15,.18,.68]} size={[.82,.12,.72]} color="#33495c"/><Box position={[1.15,.25,.68]} size={[.72,.025,.62]} color="#d5a047"/><RobotArm speed={speed} running={running} defective={defective} onBoxStatus={onBoxStatus}/>
       <Box position={[0,1.75,0]} size={[1.15,.22,1.05]} color="#60778a"/>
       <Box position={[0,1.89,0]} size={[.8,.08,.75]} color="#d5a047"/>
       <Box position={[0,1.04,.52]} size={[.52,.36,.04]} color="#101d2a" metalness={.2}/>
@@ -94,9 +94,9 @@ function Machine({ item, onSelect, active, fault, speed, running, defective }) {
     <Html position={[0,2.98,0]} center distanceFactor={9} style={{pointerEvents:'none'}}><div className="twin-machine-tag"><i style={{background:color}}/>{item.id}<small>{item.short}</small></div></Html>
   </group>
 }
-function RobotArm({speed=1,running=true,defective=true}) {
+function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
   const elapsed=useRef(0)
-  const lastDeliveryCycle=useRef(-1), boxTag=useRef(null)
+  const lastDeliveryCycle=useRef(-1), lastDecisionCycle=useRef(-1), boxTag=useRef(null)
   const upperLink=useRef(), lowerLink=useRef(), elbowJoint=useRef(), wrist=useRef(), gripper=useRef(), payload=useRef(), placedBox=useRef()
   const start = useMemo(()=>new THREE.Vector3(0,1.18,0),[])
   const elbow = useMemo(()=>new THREE.Vector3(),[])
@@ -149,11 +149,14 @@ function RobotArm({speed=1,running=true,defective=true}) {
         lastDeliveryCycle.current=cycle
         placedBox.current.position.set(1.15,-.07,1.55)
         placedBox.current.visible=true
+        onBoxStatus('QUEUED')
       }
       if(placedBox.current.visible&&running){
-        placedBox.current.position.x+=delta*4.5*speed
+        placedBox.current.position.x+=delta*1.55*speed
         const inspected=placedBox.current.position.x>=3.4
+        const cycle=Math.floor(elapsed.current/8)
         const rejected=inspected&&defective
+        if(inspected&&lastDecisionCycle.current!==cycle){lastDecisionCycle.current=cycle;onBoxStatus(rejected?'REJECTED':'PASSED')}
         placedBox.current.position.z=THREE.MathUtils.damp(placedBox.current.position.z,rejected?4.17:1.55,5,delta)
         if(placedBox.current.position.x>12.2)placedBox.current.visible=false
       }
@@ -161,7 +164,7 @@ function RobotArm({speed=1,running=true,defective=true}) {
       if(tag){
         const inspected=placedBox.current.position.x>=3.4
         const rejected=inspected&&defective
-        const status=rejected?'REJECT':inspected?'PASS':'ROBOT DELIVERED'
+        const status=rejected?'REJECTED':inspected?'PASSED':'QUEUED'
         tag.className='twin-part-label '+(rejected?'reject':inspected?'pass':'queued')
         tag.innerHTML=`BOX-01 <b>${status}</b>`
       }
@@ -221,7 +224,7 @@ function SafetyFence({side}) {
     {Array.from({length:14},(_,i)=><Box key={i} position={[-6.52+i*.96,.72,0]} size={[.88,1.12,.018]} color="#244457" metalness={.2} roughness={.55}/>)}
   </group>
 }
-function Scene({running,speed,defective,fault,onSelect,selected}) {
+function Scene({running,speed,defective,fault,onSelect,selected,onBoxStatus}) {
   return <>
     <color attach="background" args={['#071321']}/><fog attach="fog" args={['#071321',15,29]}/>
     <ambientLight intensity={.8}/><hemisphereLight args={['#d8edff','#152536',1.1]}/>
@@ -235,7 +238,7 @@ function Scene({running,speed,defective,fault,onSelect,selected}) {
     <Box position={[0,-.095,-3.55]} size={[16.8,.035,.055]} color="#25c9d2" metalness={0.25}/>
     <Conveyor running={running} speed={speed} defective={defective}/>
     <SafetyFence side={-1}/><SafetyFence side={1}/>
-    {machines.map(m=><Machine key={m.id} item={m} onSelect={onSelect} active={selected?.id===m.id} fault={fault} speed={speed} running={running} defective={defective}/>)}
+    {machines.map(m=><Machine key={m.id} item={m} onSelect={onSelect} active={selected?.id===m.id} fault={fault} speed={speed} running={running} defective={defective} onBoxStatus={onBoxStatus}/>)}
     <ContactShadows position={[0,-.31,0]} opacity={.48} scale={19} blur={2.8}/>
     <Environment preset="warehouse"/>
   </>
@@ -275,7 +278,7 @@ function HealthPanel({fault,selected,onSelect,telemetry=[]}) {
 }
 
 export default function DigitalTwin({accessToken=''}) {
-  const [running,setRunning]=useState(true),[speed,setSpeed]=useState(1),[defective,setDefective]=useState(true),[fault,setFault]=useState(false),[selected,setSelected]=useState(machines[0]),[reset,setReset]=useState(0),[cameraMode,setCameraMode]=useState('orbit'),[isFullscreen,setIsFullscreen]=useState(false)
+  const [running,setRunning]=useState(true),[speed,setSpeed]=useState(1),[defective,setDefective]=useState(false),[boxStatus,setBoxStatus]=useState('WAITING FOR ROBOT'),[fault,setFault]=useState(false),[selected,setSelected]=useState(machines[0]),[reset,setReset]=useState(0),[cameraMode,setCameraMode]=useState('orbit'),[isFullscreen,setIsFullscreen]=useState(false)
   const sceneLayoutRef=useRef(null)
   const [telemetry,setTelemetry]=useState([])
   const [telemetryState,setTelemetryState]=useState('demo')
@@ -319,11 +322,12 @@ export default function DigitalTwin({accessToken=''}) {
   return <section className="digital-twin">
     <div className="twin-head"><div><div className="twin-kicker"><span/> SPATIAL OPERATIONS · LINE A</div><h2>ForgeSight – Automated Quality Line</h2><p>Robotic pick & place → AI inspection / reject → stamping → final verification & pack-out</p></div><div className={'twin-live '+(fault?'fault':'')}><i/>{fault?'SIMULATED FAULT':'SIMULATION MODE'}</div></div>
     <div className="twin-kpis">{kpis.map(k=><div key={k.label}><small>{k.label}</small><b>{k.value}<em>{k.unit}</em></b></div>)}</div>
+    <div className="twin-box-tracker"><span className="tracker-label">BOX-01 · LIVE TRACKING</span><strong className={boxStatus.toLowerCase().replaceAll(' ','-')}>{boxStatus}</strong><small>{defective?'Defect simulation ON · scanner routes detected defects to reject':'Defect simulation OFF · scanner routes box to pass'}</small></div>
     <div className={'twin-scene-layout '+(isFullscreen?'is-fullscreen':'')} ref={sceneLayoutRef}>
     <div className="twin-stage">
       <div className="twin-stage-top"><span><i/> 3D FACILITY MODEL <b>·</b> AUTOMOTIVE / PRESS LINE 01</span><span>SCENE {String(reset+1).padStart(2,'0')} · {cameraMode.toUpperCase()} VIEW</span></div>
       <Canvas key={reset+cameraMode} shadows dpr={[1,1.6]} camera={{position:cameraMode==='top'?[0,18,.01]:[12,8.2,13],fov:cameraMode==='top'?48:39}}>
-        <Scene running={running} speed={speed} defective={defective} fault={fault} onSelect={setSelected} selected={selected}/>
+        <Scene running={running} speed={speed} defective={defective} fault={fault} onSelect={setSelected} selected={selected} onBoxStatus={setBoxStatus}/>
         <OrbitControls makeDefault enableDamping dampingFactor={.08} minDistance={7} maxDistance={25} maxPolarAngle={Math.PI/2.04}/>
       </Canvas>
       <div className="twin-overlay twin-overlay-left"><span className="overlay-chip"><i className="ok-dot"/> 2 RUNNING</span><span className="overlay-chip"><i className="warn-dot"/> {fault?'1 CRITICAL':'1 WARNING'}</span><span className="overlay-chip"><i className="idle-dot"/> 1 STANDBY</span></div>
