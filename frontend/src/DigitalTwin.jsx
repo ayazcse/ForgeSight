@@ -5,6 +5,8 @@ import { Activity, AlertTriangle, Camera, Gauge, Pause, Play, RotateCcw, Zap, Ma
 import * as THREE from 'three'
 import './DigitalTwin.css'
 
+const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+
 const machines = [
   { id: 'ST-01', name: 'Servo stamping press', short: 'Servo stamping press', state: 'running', temp: '64.2 °C', vibration: '2.1 mm/s', load: '72%', hours: '1,842 h', position: [-5.1, 0, -1.62] },
   { id: 'RB-02', name: 'Robotic handling cell', short: 'Robotic handling cell', state: 'running', temp: '48.6 °C', vibration: '1.4 mm/s', load: '58%', hours: '926 h', position: [-1.7, 0, -1.62] },
@@ -186,17 +188,22 @@ function Scene({running,speed,defective,fault,onSelect,selected}) {
     <Environment preset="warehouse"/>
   </>
 }
-function HealthPanel({fault,selected,onSelect}) {
+function HealthPanel({fault,selected,onSelect,telemetry=[]}) {
+  const read = (metric, fallback) => {
+    const sample=telemetry.find(item=>item.metric_name===metric)
+    return sample ? Number(sample.value).toLocaleString(undefined,{maximumFractionDigits:2})+' '+sample.unit : fallback
+  }
+  const liveCount=['temperature_c','vibration_mm_s','motor_load_pct','operating_hours'].filter(metric=>telemetry.some(item=>item.metric_name===metric)).length
   const metrics = [
-    { label: 'TEMPERATURE', value: selected.temp, icon: <Activity size={12}/> },
-    { label: 'VIBRATION', value: selected.vibration, icon: <Gauge size={12}/> },
-    { label: 'MOTOR LOAD', value: selected.load, icon: <Zap size={12}/> },
-    { label: 'OPERATING HOURS', value: selected.hours, icon: <RotateCcw size={12}/> },
+    { label: 'TEMPERATURE', value: read('temperature_c',selected.temp), icon: <Activity size={12}/> },
+    { label: 'VIBRATION', value: read('vibration_mm_s',selected.vibration), icon: <Gauge size={12}/> },
+    { label: 'MOTOR LOAD', value: read('motor_load_pct',selected.load), icon: <Zap size={12}/> },
+    { label: 'OPERATING HOURS', value: read('operating_hours',selected.hours), icon: <RotateCcw size={12}/> },
   ]
   return <aside className="twin-health-panel" aria-label="Selected machine telemetry">
-    <div className="health-panel-title"><b>Machine Health</b><small className="health-demo-label">SIMULATED DATA</small></div>
+    <div className="health-panel-title"><b>Machine Health</b><small className="health-demo-label">{liveCount?`GATEWAY DATA · ${liveCount}/4`:`SIMULATED DATA`}</small></div>
     <div className="health-spark"><svg viewBox="0 0 190 42" aria-hidden="true"><polyline points="0,23 9,23 15,20 20,28 26,8 31,32 37,19 45,22 52,22 59,18 65,26 72,9 77,31 84,20 92,22 100,21 107,17 113,25 119,8 125,31 132,20 140,22 148,21 154,17 160,25 166,8 172,31 180,20 190,22"/></svg></div>
-    <div className="health-score"><CheckCircle2 size={17}/><strong>{fault?'72.4':'99.1'}%</strong><small>{fault?'Fault scenario active':'Demo health score'}</small></div>
+    <div className="health-score"><CheckCircle2 size={17}/><strong>{fault?'72.4':'99.1'}%</strong><small>{fault?'Simulated fault score':'Demo-only health score'}</small></div>
     <div className="health-divider"/>
     <div className="health-selected-asset">
       <div className="health-selected-heading"><small>SELECTED EQUIPMENT</small><b>{selected.id}</b></div>
@@ -215,9 +222,29 @@ function HealthPanel({fault,selected,onSelect}) {
   </aside>
 }
 
-export default function DigitalTwin() {
+export default function DigitalTwin({accessToken=''}) {
   const [running,setRunning]=useState(true),[speed,setSpeed]=useState(1),[defective,setDefective]=useState(true),[fault,setFault]=useState(false),[selected,setSelected]=useState(machines[2]),[reset,setReset]=useState(0),[cameraMode,setCameraMode]=useState('orbit'),[isFullscreen,setIsFullscreen]=useState(false)
   const sceneLayoutRef=useRef(null)
+  const [telemetry,setTelemetry]=useState([])
+  const [telemetryState,setTelemetryState]=useState('demo')
+  useEffect(()=>{
+    let active=true
+    if(!accessToken){setTelemetry([]);setTelemetryState('demo');return ()=>{active=false}}
+    const loadTelemetry=async()=>{
+      try{
+        const response=await fetch(API+'/api/v1/telemetry/latest?limit=100',{headers:{Authorization:'Bearer '+accessToken}})
+        if(!response.ok)throw new Error('Telemetry unavailable')
+        const data=await response.json()
+        if(active){setTelemetry(data.items||[]);setTelemetryState(data.items?.length?'gateway':'waiting')}
+      }catch{
+        if(active)setTelemetryState('unavailable')
+      }
+    }
+    loadTelemetry()
+    const interval=window.setInterval(loadTelemetry,15000)
+    return ()=>{active=false;window.clearInterval(interval)}
+  },[accessToken])
+  const selectedTelemetry=useMemo(()=>telemetry.filter(item=>item.machine_id===selected.id),[telemetry,selected.id])
   useEffect(()=>{
     const syncFullscreen=()=>setIsFullscreen(document.fullscreenElement===sceneLayoutRef.current)
     document.addEventListener('fullscreenchange',syncFullscreen)
@@ -238,7 +265,7 @@ export default function DigitalTwin() {
   }
   const kpis=useMemo(()=>[{label:'LINE OEE',value:fault?'71.4':'96.2',unit:'%'},{label:'THROUGHPUT',value:Math.round(42*speed),unit:'pcs/min'},{label:'FIRST PASS YIELD',value:defective?'97.8':'99.1',unit:'%'},{label:'LINE UTILIZATION',value:running?'92.4':'0.0',unit:'%'}],[fault,speed,defective,running])
   return <section className="digital-twin">
-    <div className="twin-head"><div><div className="twin-kicker"><span/> SPATIAL OPERATIONS · LINE A</div><h2>Digital Queen – Advanced 3D Machine</h2><p>Spacious production-line model · Select a station to inspect its simulated telemetry</p></div><div className={'twin-live '+(fault?'fault':'')}><i/>{fault?'SIMULATED FAULT':'SIMULATION MODE'}</div></div>
+    <div className="twin-head"><div><div className="twin-kicker"><span/> SPATIAL OPERATIONS · LINE A</div><h2>Digital Queen – Advanced 3D Machine</h2><p>Spacious production-line model · Tap a machine to view its telemetry · gateway data appears when connected</p></div><div className={'twin-live '+(fault?'fault':'')}><i/>{fault?'SIMULATED FAULT':'SIMULATION MODE'}</div></div>
     <div className="twin-kpis">{kpis.map(k=><div key={k.label}><small>{k.label}</small><b>{k.value}<em>{k.unit}</em></b></div>)}</div>
     <div className={'twin-scene-layout '+(isFullscreen?'is-fullscreen':'')} ref={sceneLayoutRef}>
     <div className="twin-stage">
@@ -257,7 +284,7 @@ export default function DigitalTwin() {
       <div className="twin-overlay twin-overlay-bottom"><button className="play-control" onClick={()=>setRunning(v=>!v)}>{running?<Pause size={13}/>:<Play size={13}/>} {running?'PAUSE LINE':'RESUME LINE'}</button><label><select value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value=".5">0.5×</option><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><button onClick={()=>setDefective(v=>!v)} className={defective?'active-tool':''}><Zap size={13}/> {defective?'DEFECT ON':'DEFECT OFF'}</button><button onClick={()=>setFault(v=>!v)} className={fault?'danger-tool':''}><Bell size={13}/> {fault?'CLEAR FAULT':'SIMULATE FAULT'}</button></div>
       <div className="twin-brand-plaque"><span>♛</span><div><b>Digital Queen</b><small>Next-Gen Smart Manufacturing</small><em>Smarter · Faster · Zero Defect</em></div></div>
     </div>
-    <HealthPanel fault={fault} selected={selected} onSelect={setSelected}/>
+    <HealthPanel fault={fault} selected={selected} onSelect={setSelected} telemetry={selectedTelemetry}/>
     </div>
     <div className="twin-process-guide">
       <div className="process-guide-heading"><b>PRODUCTION FLOW</b><span>SELECT A STATION TO INSPECT</span></div>
@@ -268,6 +295,6 @@ export default function DigitalTwin() {
       <div className="station-list"><div className="twin-panel-title"><b>ASSET REGISTER</b><span>4 STATIONS</span></div>{machines.map(m=><button key={m.id} onClick={()=>setSelected(m)} className={selected.id===m.id?'selected':''}><i style={{background:fault&&m.id==='CV-03'?'#ef686d':statusColor[m.state]}}/><span><b>{m.name}</b><small>{m.id} · {m.state.toUpperCase()}</small></span><em>›</em></button>)}</div>
       <div className="asset-detail"><div className="twin-panel-title"><b>ASSET TELEMETRY</b><span>{selected.id} · LIVE SIMULATION</span></div><div className="asset-name"><div><small>SELECTED EQUIPMENT</small><h3>{selected.name}</h3></div><span className={'asset-state '+(fault&&selected.id==='CV-03'?'critical':selected.state)}>{fault&&selected.id==='CV-03'?'CRITICAL':selected.state.toUpperCase()}</span></div><div className="telemetry-grid"><div><Activity/><small>TEMPERATURE</small><b>{selected.temp}</b></div><div><Gauge/><small>VIBRATION</small><b>{selected.vibration}</b></div><div><Zap/><small>MOTOR LOAD</small><b>{selected.load}</b></div><div><RotateCcw/><small>OPERATING HOURS</small><b>{selected.hours}</b></div></div><div className="asset-foot"><span>MAINTENANCE CONDITION</span><b>{fault&&selected.id==='CV-03'?'Inspection required':'Within operating envelope'}</b></div></div>
     </div>
-    <div className="twin-disclaimer">SIMULATED DIGITAL TWIN · Telemetry, throughput and machine states are demo values. No physical PLC, robot or production equipment is connected.</div>
+    <div className="twin-disclaimer">{telemetryState==='gateway'?'GATEWAY DATA AVAILABLE FOR CONNECTED SENSORS · LINE GEOMETRY AND OEE REMAIN SIMULATED.':telemetryState==='waiting'?'GATEWAY CONNECTED · WAITING FOR SENSOR EVENTS. LINE KPIs REMAIN SIMULATED.':telemetryState==='unavailable'?'TELEMETRY API UNAVAILABLE · SHOWING DEMO SENSOR VALUES.':'SIMULATED DIGITAL TWIN · Telemetry, throughput and machine states are demo values until a gateway is connected.'}</div>
   </section>
 }
