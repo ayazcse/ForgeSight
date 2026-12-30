@@ -8,8 +8,8 @@ ForgeSight Automotive is an interactive digital-twin prototype for exploring a v
 
 1. **Plant overview** — introduce the automotive plant layout and clearly identify the environment as a simulation.
 2. **3D production line** — orbit and zoom the facility; select Body-in-White, Paint & Vision, Powertrain Assembly and Final Quality Gate assets.
-3. **Vehicle movement** — start the line and follow a vehicle body through the robotic handling and conveyor simulation.
-4. **Quality scenario** — toggle the defect scenario and explain the simulated pass / quality-hold route. This is scenario logic, not a trained inspection result.
+3. **Vehicle movement** — start the line and follow the same vehicle mesh from the pickup pallet into the robot gripper, onto the conveyor, through paint/surface scan, powertrain marriage and final inspection. The illustrative takt is 42 vehicles/hour at 1×; speed changes scale the simulated takt.
+4. **Quality scenario** — toggle the defect scenario before a vehicle is picked. That vehicle carries its captured scenario flag through the line and is diverted to the quality-hold lane only at final inspection; normal vehicles continue to the finished-vehicle lane. This is scenario logic, not a trained inspection result.
 5. **Asset condition** — inspect the machine cards and explain the distinction between sample baselines and authenticated gateway readings.
 6. **Maintenance & alerts** — show rule-based indicators, historical telemetry charts when customer gateway data exists, and the local-session acknowledgement limitation.
 7. **Shift operations** — demonstrate shift setup, operator-entered production counts, downtime records and PDF report workflow.
