@@ -218,28 +218,43 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
         box.position.set(1.15,-.07,1.55)
         box.visible=true
         box.userData={cycle,defectiveAtPickup:defective,decided:false,status:'QUEUED'}
-        onBoxStatus('QUEUED')
+        onBoxStatus('BODY-IN-WHITE')
       }
     }
-    placedBoxes.current.forEach((box,index)=>{
-      if(!box||!box.visible)return
+    placedBoxes.current.forEach((vehicle,index)=>{
+      if(!vehicle||!vehicle.visible)return
       if(running){
-        box.position.x+=delta*.8*speed
-        const inspected=box.position.x>=3.4
-        if(inspected&&!box.userData.decided){
-          box.userData.decided=true
-          box.userData.status=box.userData.defectiveAtPickup?'REJECTED':'PASSED'
-          onBoxStatus(box.userData.status)
+        vehicle.position.x+=delta*.8*speed
+        const x=vehicle.position.x
+        const milestones=[
+          {at:3.4,stage:'PAINT & SURFACE SCAN'},
+          {at:6.8,stage:'POWERTRAIN MARRIAGE'},
+          {at:9.8,stage:'FINAL QUALITY GATE'}
+        ]
+        let stage='BODY-IN-WHITE'
+        milestones.forEach(mark=>{if(x>=mark.at)stage=mark.stage})
+        if(vehicle.userData.stage!==stage){
+          vehicle.userData.stage=stage
+          onBoxStatus(stage)
         }
-        const rejected=box.userData.status==='REJECTED'
-        box.position.z=THREE.MathUtils.damp(box.position.z,rejected?4.17:1.55,5,delta)
-        if(box.position.x>12.2)box.visible=false
+        // Final quality disposition occurs only at the end-of-line inspection gate.
+        if(x>=10.55&&!vehicle.userData.decided){
+          vehicle.userData.decided=true
+          vehicle.userData.status=vehicle.userData.defectiveAtPickup?'REWORK HOLD':'PASSED'
+          onBoxStatus(vehicle.userData.status)
+        }
+        const rejected=vehicle.userData.status==='REWORK HOLD'
+        vehicle.position.z=THREE.MathUtils.damp(vehicle.position.z,rejected?4.17:1.55,5,delta)
+        if(x>12.2){
+          vehicle.visible=false
+          if(!rejected)onBoxStatus('FINISHED VEHICLE')
+        }
       }
       const tag=boxTags.current[index]
       if(tag){
-        const status=box.userData.status||'QUEUED'
-        tag.className='twin-part-label '+(status==='REJECTED'?'reject':status==='PASSED'?'pass':'queued')
-        tag.innerHTML=`CAR-${String((box.userData.cycle||0)+1).padStart(2,'0')} <b>${status}</b>`
+        const status=vehicle.userData.status||vehicle.userData.stage||'BODY-IN-WHITE'
+        tag.className='twin-part-label '+(status==='REWORK HOLD'?'reject':status==='PASSED'?'pass':'queued')
+        tag.innerHTML=`CAR-${String((vehicle.userData.cycle||0)+1).padStart(2,'0')} <b>${status}</b>`
       }
     })
   })
@@ -534,7 +549,7 @@ export default function DigitalTwin({accessToken=''}) {
       <div className="process-guide-steps">{machines.map((m,i)=><React.Fragment key={m.id}><button className={selected.id===m.id?'active':''} onClick={()=>setSelected(m)}><small>0{i+1}</small><b>{m.id}</b><span>{m.name}</span></button>{i<machines.length-1&&<i className="process-arrow">→</i>}</React.Fragment>)}</div>
       <div className="process-guide-legend"><span className="pass">● PASS → Finished vehicle lane</span><span className="reject">● REJECT → Rework / quality hold</span><span>Quality fault simulation: <b>{defective?'ON':'OFF'}</b></span></div>
     </div>
-    <div className="twin-box-tracker"><span className="tracker-label">LATEST VEHICLE BODY · LINE TRACKING</span><strong className={boxStatus.toLowerCase().replaceAll(' ','-')}>{boxStatus}</strong><small>{defective?'Quality fault simulation ON · affected vehicle is routed to rework / reject':'Quality fault simulation OFF · vehicle continues to final assembly'}</small></div>
+    <div className="twin-box-tracker"><span className="tracker-label">VEHICLE TRACEABILITY · LIVE SIMULATION</span><strong className={boxStatus.toLowerCase().replaceAll(' ','-')}>{boxStatus}</strong><small>{defective?'Defect scenario ON · final inspection routes the affected vehicle to quality hold':'Defect scenario OFF · vehicle proceeds through final inspection to finished lane'}</small></div>
     <div className="twin-kpis">{kpis.map(k=><div key={k.label}><small>{k.label}</small><b>{k.value}<em>{k.unit}</em></b></div>)}</div>
     <PerformanceOverview running={running} speed={speed} fault={fault} defective={defective}/>
     <ScenarioLab />
