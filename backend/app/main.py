@@ -13,6 +13,7 @@ from .auth import router as auth_router, organization_router
 from .records import router as records_router
 from .telemetry import keys_router as gateway_keys_router, telemetry_router
 from .operations import router as operations_router
+from .analytics import router as analytics_router
 
 app = FastAPI(
     title="ForgeSight API",
@@ -38,6 +39,7 @@ app.include_router(records_router)
 app.include_router(gateway_keys_router)
 app.include_router(telemetry_router)
 app.include_router(operations_router)
+app.include_router(analytics_router)
 
 
 app.add_middleware(
