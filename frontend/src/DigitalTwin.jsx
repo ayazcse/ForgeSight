@@ -1,121 +1,186 @@
 import { useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, Environment, Html, OrbitControls } from '@react-three/drei'
-import { Activity, AlertTriangle, Camera, Gauge, Pause, Play, RotateCcw, Zap } from 'lucide-react'
+import { Activity, AlertTriangle, Camera, Gauge, Pause, Play, RotateCcw, Zap, Maximize, Bell, CheckCircle2 } from 'lucide-react'
 import * as THREE from 'three'
 import './DigitalTwin.css'
 
 const machines = [
-  { id: 'ST-01', name: 'Servo stamping press', state: 'running', temp: '64.2 °C', vibration: '2.1 mm/s', load: '72%', hours: '1,842 h', position: [-3.1, 0, -1.15] },
-  { id: 'RB-02', name: 'Robotic handling cell', state: 'running', temp: '48.6 °C', vibration: '1.4 mm/s', load: '58%', hours: '926 h', position: [-.65, 0, -1.15] },
-  { id: 'CV-03', name: 'Vision inspection station', state: 'warning', temp: '51.8 °C', vibration: '3.8 mm/s', load: '91%', hours: '2,106 h', position: [1.8, 0, -1.15] },
-  { id: 'QG-04', name: 'Pneumatic reject gate', state: 'standby', temp: '39.1 °C', vibration: '0.8 mm/s', load: '12%', hours: '612 h', position: [4, 0, -1.15] },
+  { id: 'ST-01', name: 'Servo stamping press', short: 'Servo stamping press', state: 'running', temp: '64.2 °C', vibration: '2.1 mm/s', load: '72%', hours: '1,842 h', position: [-3.05, 0, -1.02] },
+  { id: 'RB-02', name: 'Robotic handling cell', short: 'Robotic handling cell', state: 'running', temp: '48.6 °C', vibration: '1.4 mm/s', load: '58%', hours: '926 h', position: [-.55, 0, -1.02] },
+  { id: 'CV-03', name: 'Vision inspection station', short: 'Vision inspection station', state: 'warning', temp: '51.8 °C', vibration: '3.8 mm/s', load: '91%', hours: '2,106 h', position: [1.92, 0, -1.02] },
+  { id: 'QG-04', name: 'Pneumatic reject gate', short: 'Pneumatic reject gate', state: 'standby', temp: '39.1 °C', vibration: '0.8 mm/s', load: '12%', hours: '612 h', position: [4.15, 0, -1.02] },
 ]
 const statusColor = { running: '#35d6a1', warning: '#f2b85f', critical: '#f16d70', standby: '#7890a8' }
+const metal = { color: '#aebdca', metalness: .82, roughness: .26 }
+const darkMetal = { color: '#26394b', metalness: .8, roughness: .3 }
 
+function Box({ position, size, color = '#71879a', metalness = .65, roughness = .32, castShadow = true, ...props }) {
+  return <mesh position={position} castShadow={castShadow} receiveShadow {...props}><boxGeometry args={size}/><meshStandardMaterial color={color} metalness={metalness} roughness={roughness}/></mesh>
+}
+function Bolt({ position, color = '#d7e2ea' }) {
+  return <mesh position={position} castShadow><cylinderGeometry args={[.035,.035,.018,12]}/><meshStandardMaterial color={color} metalness={.9} roughness={.2}/></mesh>
+}
 function Machine({ item, onSelect, active, fault }) {
   const pulse = useRef()
-  useFrame(({ clock }) => { if (pulse.current) pulse.current.material.emissiveIntensity = .35 + Math.sin(clock.elapsedTime * 3) * .2 })
+  useFrame(({ clock }) => { if (pulse.current) pulse.current.material.emissiveIntensity = .45 + Math.sin(clock.elapsedTime * 3) * .22 })
   const color = fault && item.id === 'CV-03' ? '#ef686d' : statusColor[item.state]
+  const press = item.id === 'ST-01', robot = item.id === 'RB-02', vision = item.id === 'CV-03', reject = item.id === 'QG-04'
   return <group position={item.position} onClick={(e) => { e.stopPropagation(); onSelect(item) }}>
-    <mesh position={[0,.12,0]} castShadow><boxGeometry args={[1.65,.24,1.45]}/><meshStandardMaterial color="#26384b" metalness={.72} roughness={.32}/></mesh>
-    <mesh position={[0,.94,0]} castShadow><boxGeometry args={[1.35,1.35,1.12]}/><meshStandardMaterial color={item.id === 'RB-02' ? '#253c50' : '#33495d'} metalness={.68} roughness={.3}/></mesh>
-    <mesh position={[0,1.66,0]}><boxGeometry args={[1.46,.12,1.22]}/><meshStandardMaterial color="#60778b" metalness={.8}/></mesh>
-    <mesh position={[0,1.12,.57]}><boxGeometry args={[.82,.36,.035]}/><meshStandardMaterial color="#07131f" emissive={color} emissiveIntensity={.12}/></mesh>
-    <mesh ref={pulse} position={[.48,1.13,.595]}><sphereGeometry args={[.065,16,16]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={.5}/></mesh>
-    <mesh position={[-.48,.48,.58]}><boxGeometry args={[.2,.35,.035]}/><meshStandardMaterial color="#152333" metalness={.4}/></mesh>
-    <mesh position={[0,2.05,0]}><cylinderGeometry args={[.045,.045,.62,12]}/><meshStandardMaterial color="#71879a" metalness={.8}/></mesh>
-    <mesh position={[0,2.38,0]}><sphereGeometry args={[.09,16,16]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={.6}/></mesh>
-    <Html position={[0,2.65,0]} center distanceFactor={9} style={{pointerEvents:'none'}}>
-      <div className="twin-machine-tag"><i style={{background:color}}/>{item.id}<small>{item.name}</small></div>
-    </Html>
+    <Box position={[0,.12,0]} size={[1.9,.24,1.72]} color="#26394c"/>
+    <Box position={[-.78,.72,0]} size={[.18,1.08,1.35]} color="#657b8e"/>
+    <Box position={[.78,.72,0]} size={[.18,1.08,1.35]} color="#657b8e"/>
+    <Box position={[0,1.28,-.67]} size={[1.72,.18,.18]} color="#8799a9"/>
+    <Box position={[0,1.28,.67]} size={[1.72,.18,.18]} color="#8799a9"/>
+    {press && <>
+      <Box position={[-.61,1.38,0]} size={[.32,2.15,.32]} color="#d3dce3"/>
+      <Box position={[.61,1.38,0]} size={[.32,2.15,.32]} color="#d3dce3"/>
+      <Box position={[0,2.43,0]} size={[1.72,.32,1.55]} color="#bac7d1"/>
+      <Box position={[0,2.66,0]} size={[1.48,.14,1.3]} color="#526a7e"/>
+      <Box position={[0,2.12,.02]} size={[1.08,.62,1.05]} color="#26394c"/>
+      <Box position={[0,1.73,.57]} size={[.82,.34,.035]} color="#07131f" metalness={.2}/>
+      <Box position={[0,1.68,.6]} size={[.34,.16,.018]} color="#132c3c" metalness={.2}/>
+      <Box position={[0,1.02,.03]} size={[.92,.12,.72]} color="#e3a33f"/>
+      <Box position={[0,.74,.03]} size={[.5,.42,.42]} color="#d5dfe6"/>
+      <Box position={[0,.53,.03]} size={[.92,.12,.8]} color="#e3a33f"/>
+      <Box position={[-.89,.2,0]} size={[.08,.1,.08]} color="#e0a53f"/>
+      {[[-.76,2.05,.11],[.76,2.05,.11],[-.76,.26,.11],[.76,.26,.11]].map((p,i)=><Bolt key={i} position={p}/>)}
+      <Box position={[0,2.46,.8]} size={[.92,.36,.06]} color="#0a1724" metalness={.2}/>
+      <Html position={[0,2.46,.85]} center distanceFactor={7} style={{pointerEvents:'none'}}><div className="twin-machine-logo">♛ DIGITAL QUEEN</div></Html>
+      <pointLight position={[0,1.1,.25]} color="#ff9c32" intensity={3.5} distance={2.2}/>
+    </>}
+    {robot && <>
+      <mesh position={[0,.34,0]} castShadow><cylinderGeometry args={[.5,.56,.35,32]}/><meshStandardMaterial color="#e3a33f" metalness={.75} roughness={.25}/></mesh>
+      <Box position={[0,.58,0]} size={[.82,.12,.82]} color="#26394b"/>
+      <RobotArm/>
+      <Box position={[0,1.75,0]} size={[1.15,.22,1.05]} color="#60778a"/>
+      <Box position={[0,1.89,0]} size={[.8,.08,.75]} color="#d5a047"/>
+      <Box position={[0,1.04,.52]} size={[.52,.36,.04]} color="#101d2a" metalness={.2}/>
+      <mesh position={[0,1.04,.55]}><circleGeometry args={[.11,24]}/><meshBasicMaterial color="#42d9d0"/></mesh>
+    </>}
+    {vision && <>
+      <Box position={[-.65,1.15,0]} size={[.15,1.9,.18]} color="#9aaab7"/>
+      <Box position={[.65,1.15,0]} size={[.15,1.9,.18]} color="#9aaab7"/>
+      <Box position={[0,2.08,0]} size={[1.42,.18,1.35]} color="#c0ccd5"/>
+      <Box position={[0,1.88,.1]} size={[.86,.16,.75]} color="#26394b"/>
+      <Box position={[0,1.45,.55]} size={[.7,.46,.035]} color="#0b1927" metalness={.15}/>
+      <Box position={[0,1.42,.59]} size={[.28,.08,.015]} color="#36d9d1" metalness={.1}/>
+      <mesh position={[0,.72,.05]}><cylinderGeometry args={[.08,.08,.35,20]}/><meshBasicMaterial color="#34d9d1"/></mesh>
+      <pointLight position={[0,1.15,.4]} color="#27e2df" intensity={4.5} distance={2.4}/>
+      <mesh position={[0,.52,.02]}><boxGeometry args={[.82,.025,.72]}/><meshBasicMaterial color="#2ce6e0" transparent opacity={.42}/></mesh>
+    </>}
+    {reject && <>
+      <Box position={[-.55,1.05,0]} size={[.14,1.7,.16]} color="#a9b8c5"/>
+      <Box position={[.55,1.05,0]} size={[.14,1.7,.16]} color="#a9b8c5"/>
+      <Box position={[0,1.9,0]} size={[1.25,.18,1.28]} color="#becbd4"/>
+      <Box position={[0,1.62,.05]} size={[.92,.25,.82]} color="#344b5e"/>
+      <Box position={[0,1.24,.49]} size={[.65,.34,.06]} color="#111e2a"/>
+      <Box position={[.18,.78,.15]} size={[.13,.6,.13]} color="#d7a13e"/>
+      <Box position={[.18,.48,.15]} size={[.58,.12,.42]} color="#d7a13e"/>
+      <Box position={[0,2.1,.72]} size={[.62,.12,.04]} color="#e4b247"/>
+    </>}
+    <Box position={[0,.28,.88]} size={[1.08,.08,.05]} color="#172b3b"/>
+    <mesh ref={pulse} position={[.66,1.55,.62]}><sphereGeometry args={[.075,16,16]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={.6}/></mesh>
+    <mesh position={[-.66,1.56,.62]}><boxGeometry args={[.16,.35,.035]}/><meshStandardMaterial color="#142333" metalness={.5}/></mesh>
+    <mesh position={[0,2.18,0]}><cylinderGeometry args={[.045,.045,.48,12]}/><meshStandardMaterial color="#71879a" metalness={.8}/></mesh>
+    <mesh position={[0,2.45,0]}><sphereGeometry args={[.085,16,16]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={.65}/></mesh>
+    <Html position={[0,2.78,0]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-machine-tag"><i style={{background:color}}/>{item.id}<small>{item.short}</small></div></Html>
   </group>
 }
-
-function Belt({ running, speed }) {
-  const slats = useRef()
-  useFrame((_, delta) => { if (slats.current && running) slats.current.position.z = (slats.current.position.z + delta * speed * .7) % .36 })
-  return <group>
-    <mesh position={[0,.18,0]} receiveShadow><boxGeometry args={[9.7,.32,1.65]}/><meshStandardMaterial color="#26394d" metalness={.7} roughness={.36}/></mesh>
-    <mesh position={[0,.36,0]}><boxGeometry args={[9.45,.08,1.38]}/><meshStandardMaterial color="#0a1420" metalness={.2} roughness={.8}/></mesh>
-    <group ref={slats}>{Array.from({length:42},(_,i)=><mesh key={i} position={[0,.415,-.66+i*.032]}><boxGeometry args={[9.35,.018,.012]}/><meshStandardMaterial color="#61768a" metalness={.8}/></mesh>)}</group>
-    {[-.82,.82].map(z=><mesh key={z} position={[0,.47,z]}><boxGeometry args={[9.4,.13,.08]}/><meshStandardMaterial color="#73889a" metalness={.8}/></mesh>)}
-    {[-4.45,4.45].map(x=><mesh key={x} position={[x,-.08,0]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.13,.13,1.72,24]}/><meshStandardMaterial color="#52677b" metalness={.8}/></mesh>)}
-  </group>
-}
-
-function MovingParts({ running, speed, defective }) {
-  const group = useRef()
-  useFrame((_, delta) => { if (group.current && running) { group.current.children.forEach((part) => { part.position.x += delta * speed * .48; if (part.position.x > 4.7) part.position.x = -4.7 }) } })
-  return <group ref={group}>{[-3.7,-1.4,.9,3.2].map((x,i)=><group key={i} position={[x,.56,.05]}>
-    <mesh castShadow><boxGeometry args={[.66,.28,.58]}/><meshPhysicalMaterial color={defective && i===2 ? '#b64e55' : '#a8bac9'} metalness={.86} roughness={.24} clearcoat={.8}/></mesh>
-    <mesh position={[.08,.15,.294]}><boxGeometry args={[.28,.025,.012]}/><meshBasicMaterial color={defective && i===2 ? '#ff435e' : '#d6e2ec'}/></mesh>
-    {defective && i===2 && <mesh position={[0,.3,0]}><sphereGeometry args={[.07,12,12]}/><meshBasicMaterial color="#ff465d"/></mesh>}
-  </group>)}</group>
-}
-
-function Robot({ running }) {
-  const arm = useRef()
-  const wrist = useRef()
-  useFrame(({clock}) => { if (running && arm.current) { arm.current.rotation.z = Math.sin(clock.elapsedTime*1.25)*.34; wrist.current.rotation.z = Math.sin(clock.elapsedTime*1.25+.8)*.48 } })
-  return <group position={[-.65,.52,-.95]}>
-    <mesh position={[0,.12,0]}><cylinderGeometry args={[.42,.5,.24,32]}/><meshStandardMaterial color="#e3a743" metalness={.65}/></mesh>
-    <group ref={arm} position={[0,.25,0]}>
-      <mesh position={[0,.55,0]} rotation={[0,0,-.22]}><boxGeometry args={[.28,1.08,.3]}/><meshStandardMaterial color="#e2a33f" metalness={.7}/></mesh>
-      <mesh position={[.12,1.1,0]}><sphereGeometry args={[.23,24,24]}/><meshStandardMaterial color="#526c80" metalness={.8}/></mesh>
-      <group ref={wrist} position={[.12,1.1,0]}>
-        <mesh position={[.36,.16,0]} rotation={[0,0,-.6]}><boxGeometry args={[.72,.18,.2]}/><meshStandardMaterial color="#e2a33f" metalness={.7}/></mesh>
-        <mesh position={[.7,.34,0]}><boxGeometry args={[.16,.32,.18]}/><meshStandardMaterial color="#71889a" metalness={.8}/></mesh>
-        {[-.07,.07].map(z=><mesh key={z} position={[.76,.18,z]}><boxGeometry args={[.08,.28,.055]}/><meshStandardMaterial color="#c3d0da" metalness={.8}/></mesh>)}
+function RobotArm() {
+  const shoulder=useRef(), elbow=useRef()
+  useFrame(({clock})=>{if(shoulder.current){shoulder.current.rotation.z=Math.sin(clock.elapsedTime*1.1)*.28;elbow.current.rotation.z=Math.sin(clock.elapsedTime*1.1+.8)*.38}})
+  return <group position={[0,.72,0]}>
+    <group ref={shoulder} position={[0,.18,0]}>
+      <mesh position={[0,.52,0]} rotation={[0,0,-.28]} castShadow><boxGeometry args={[.32,1.05,.34]}/><meshStandardMaterial color="#e7a83f" metalness={.72}/></mesh>
+      <mesh position={[.14,1.04,0]} castShadow><sphereGeometry args={[.23,24,24]}/><meshStandardMaterial color="#3e566a" metalness={.85}/></mesh>
+      <group ref={elbow} position={[.14,1.04,0]}>
+        <mesh position={[.32,.28,0]} rotation={[0,0,-.65]} castShadow><boxGeometry args={[.24,.88,.28]}/><meshStandardMaterial color="#e7a83f" metalness={.72}/></mesh>
+        <mesh position={[.62,.55,0]} castShadow><sphereGeometry args={[.16,20,20]}/><meshStandardMaterial color="#d5dfe6" metalness={.8}/></mesh>
+        <mesh position={[.73,.7,0]} rotation={[0,0,-.35]}><boxGeometry args={[.15,.38,.18]}/><meshStandardMaterial color="#e0a33a" metalness={.7}/></mesh>
+        {[-.09,.09].map(z=><mesh key={z} position={[.78,.49,z]}><boxGeometry args={[.055,.26,.045]}/><meshStandardMaterial color="#d9e1e8" metalness={.85}/></mesh>)}
       </group>
     </group>
   </group>
 }
-
-function Scanner() {
-  const beam = useRef()
-  useFrame(({clock}) => { if (beam.current) beam.current.material.opacity = .22 + (Math.sin(clock.elapsedTime*3)+1)*.12 })
-  return <group position={[1.8,.5,-.95]}>
-    <mesh position={[0,1.1,0]}><boxGeometry args={[1.05,.12,.95]}/><meshStandardMaterial color="#24384c" metalness={.7}/></mesh>
-    {[-.42,.42].map(x=><mesh key={x} position={[x,.58,0]}><boxGeometry args={[.1,1.05,.12]}/><meshStandardMaterial color="#71889b" metalness={.8}/></mesh>)}
-    <mesh ref={beam} position={[0,.65,.04]}><boxGeometry args={[.8,.025,.82]}/><meshBasicMaterial color="#38e3dc" transparent opacity={.3}/></mesh>
-    <pointLight position={[0,.7,.2]} color="#2de0d3" intensity={3} distance={2}/>
+function Conveyor({running,speed}) {
+  const rollers=useRef(), parts=useRef()
+  useFrame((_,delta)=>{if(running&&rollers.current)rollers.current.children.forEach(r=>{r.rotation.x+=delta*speed*2.5});if(running&&parts.current)parts.current.children.forEach(p=>{p.position.x+=delta*speed*.38;if(p.position.x>4.9)p.position.x=-4.9})})
+  return <group>
+    <Box position={[0,.27,0]} size={[10.6,.3,1.58]} color="#33495c"/>
+    <Box position={[0,.44,0]} size={[10.35,.08,1.32]} color="#121e2a" metalness={.75}/>
+    <group ref={rollers}>{Array.from({length:34},(_,i)=><mesh key={i} position={[-5.0+i*.3,.45,0]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.09,.09,1.38,16]}/><meshStandardMaterial color="#93a4b2" metalness={.9} roughness={.2}/></mesh>)}</group>
+    {[-.76,.76].map(z=><Box key={z} position={[0,.55,z]} size={[10.5,.18,.09]} color="#9baab6"/>)}
+    {Array.from({length:9},(_,i)=><group key={i} position={[-4.5+i*1.12,-.05,0]}><Box position={[0,0,-.58]} size={[.12,.72,.12]} color="#536b7d"/><Box position={[0,0,.58]} size={[.12,.72,.12]} color="#536b7d"/><Box position={[0,-.34,0]} size={[.18,.08,1.35]} color="#263b4d"/></group>)}
+    <group ref={parts}>{[-3.8,-1.55,.7,2.95].map((x,i)=><group key={i} position={[x,.62,.02]}>
+      <Box position={[0,.12,0]} size={[.62,.26,.55]} color={i===2?'#b65b62':'#b8c7d2'} metalness={.88} roughness={.2}/>
+      <Box position={[0,.26,.02]} size={[.34,.035,.32]} color="#dbe4eb" metalness={.9}/>
+      {i===2&&<mesh position={[0,.43,0]}><sphereGeometry args={[.065,12,12]}/><meshBasicMaterial color="#ff4d63"/></mesh>}
+    </group>)}</group>
   </group>
 }
-
-function Scene({ running, speed, defective, fault, onSelect, selected }) {
+function SafetyFence({side}) {
+  return <group position={[0,0,side*1.45]}>
+    {Array.from({length:11},(_,i)=><group key={i} position={[-4.8+i*.96,0,0]}>
+      <Box position={[0,.72,0]} size={[.055,1.42,.055]} color="#e1b64b"/>
+      <Box position={[0,1.38,0]} size={[.96,.045,.045]} color="#e1b64b"/>
+      <Box position={[0,.08,0]} size={[.96,.045,.045]} color="#e1b64b"/>
+    </group>)}
+    {Array.from({length:10},(_,i)=><Box key={i} position={[-4.32+i*.96,.72,0]} size={[.88,1.12,.018]} color="#244457" metalness={.2} roughness={.55}/>)}
+  </group>
+}
+function Scene({running,speed,defective,fault,onSelect,selected}) {
   return <>
-    <color attach="background" args={['#081321']}/><fog attach="fog" args={['#081321',12,25]}/>
-    <ambientLight intensity={1.1}/><directionalLight position={[3,9,6]} intensity={2.1} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
-    <pointLight position={[-4,4,-3]} color="#16b8b0" intensity={22} distance={11}/>
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.28,0]} receiveShadow><planeGeometry args={[18,10]}/><meshStandardMaterial color="#101d2b" roughness={.9}/></mesh>
-    <gridHelper args={[18,36,'#294158','#17283b']} position={[0,-.265,0]}/>
-    <Belt running={running} speed={speed}/><MovingParts running={running} speed={speed} defective={defective}/><Robot running={running}/><Scanner/>
+    <color attach="background" args={['#071321']}/><fog attach="fog" args={['#071321',15,29]}/>
+    <ambientLight intensity={.8}/><hemisphereLight args={['#d8edff','#152536',1.1]}/>
+    <directionalLight position={[2,10,7]} intensity={2.6} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
+    <pointLight position={[-4,4,-3]} color="#13c6c4" intensity={22} distance={12}/>
+    <pointLight position={[4,3,3]} color="#1688b8" intensity={12} distance={10}/>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.34,0]} receiveShadow><planeGeometry args={[20,12]}/><meshStandardMaterial color="#101d2b" roughness={.92}/></mesh>
+    <gridHelper args={[20,40,'#28465d','#172b40']} position={[0,-.325,0]}/>
+    <Box position={[0,-.17,0]} size={[12,.12,4.9]} color="#172d40"/>
+    <Box position={[0,-.095,2.32]} size={[11.8,.035,.055]} color="#25c9d2" metalness={0.25}/>
+    <Box position={[0,-.095,-2.32]} size={[11.8,.035,.055]} color="#25c9d2" metalness={0.25}/>
+    <Conveyor running={running} speed={speed}/>
+    <SafetyFence side={-1}/><SafetyFence side={1}/>
     {machines.map(m=><Machine key={m.id} item={m} onSelect={onSelect} active={selected?.id===m.id} fault={fault}/>)}
-    <mesh position={[5.25,.04,0]}><boxGeometry args={[.8,.15,2.5]}/><meshStandardMaterial color="#245b50" emissive="#0d6d5b" emissiveIntensity={.25}/></mesh>
-    <mesh position={[5.25,.08,2.1]}><boxGeometry args={[.8,.18,1.5]}/><meshStandardMaterial color="#67313a" emissive="#8b2636" emissiveIntensity={.2}/></mesh>
-    <ContactShadows position={[0,-.25,0]} opacity={.4} scale={18} blur={2.6}/>
+    <Box position={[5.55,.02,0]} size={[.78,.16,2.6]} color="#147d68" metalness={.35}/>
+    <Box position={[5.55,.12,2.05]} size={[.82,.22,1.35]} color="#a93645" metalness={0.25}/>
+    <Box position={[-5.55,.12,0]} size={[.7,.16,2.4]} color="#253b4f"/>
+    <Box position={[-5.25,.8,0]} size={[.62,1.5,.72]} color="#aebcc8"/>
+    <Box position={[-5.25,1.05,.38]} size={[.38,.55,.035]} color="#0b1c2a" metalness={.2}/>
+    <mesh position={[-5.25,1.05,.405]}><boxGeometry args={[.22,.22,.015]}/><meshBasicMaterial color="#2bd8d4"/></mesh>
+    <ContactShadows position={[0,-.31,0]} opacity={.48} scale={19} blur={2.8}/>
     <Environment preset="warehouse"/>
   </>
 }
-
+function HealthPanel({fault,selected}) {
+  return <div className="twin-health-panel">
+    <b>Machine Health</b><div className="health-spark"><svg viewBox="0 0 190 42"><polyline points="0,23 9,23 15,20 20,28 26,8 31,32 37,19 45,22 52,22 59,18 65,26 72,9 77,31 84,20 92,22 100,21 107,17 113,25 119,8 125,31 132,20 140,22 148,21 154,17 160,25 166,8 172,31 180,20 190,22"/></svg></div>
+    <div className="health-score"><CheckCircle2 size={17}/><strong>{fault?'72.4':'99.1'}%</strong><small>{fault?'Attention required':'Optimal'}</small></div>
+    <div className="health-divider"/>
+    <b className="health-subtitle">Real-time Status</b>
+    {machines.map(m=><div className="health-status" key={m.id}><span>{m.id==='ST-01'?'Press Station':m.id==='RB-02'?'Robot Cell':m.id==='CV-03'?'Inspection':'Reject Gate'}</span><i style={{background:fault&&m.id==='CV-03'?'#ef686d':statusColor[m.state]}}/><em>{fault&&m.id==='CV-03'?'Critical':m.state==='running'?'Running':m.state==='warning'?'Warning':'Standby'}</em></div>)}
+    <button className="health-details" onClick={()=>document.querySelector('.twin-lower')?.scrollIntoView({behavior:'smooth',block:'nearest'})}>View Details →</button>
+  </div>
+}
 export default function DigitalTwin() {
-  const [running,setRunning]=useState(true), [speed,setSpeed]=useState(1), [defective,setDefective]=useState(true), [fault,setFault]=useState(false), [selected,setSelected]=useState(machines[2]), [reset,setReset]=useState(0)
-  const [cameraMode,setCameraMode]=useState('orbit')
-  const activeState = fault ? 'critical' : 'nominal'
-  const kpis = useMemo(()=>[{label:'LINE OEE',value:fault?'71.4':'86.2',unit:'%'},{label:'THROUGHPUT',value:Math.round(42*speed),unit:'pcs/min'},{label:'FIRST PASS YIELD',value:defective?'97.8':'99.1',unit:'%'},{label:'LINE UTILIZATION',value:running?'92.4':'0.0',unit:'%'}],[fault,speed,defective,running])
+  const [running,setRunning]=useState(true),[speed,setSpeed]=useState(1),[defective,setDefective]=useState(true),[fault,setFault]=useState(false),[selected,setSelected]=useState(machines[2]),[reset,setReset]=useState(0),[cameraMode,setCameraMode]=useState('orbit')
+  const kpis=useMemo(()=>[{label:'LINE OEE',value:fault?'71.4':'96.2',unit:'%'},{label:'THROUGHPUT',value:Math.round(42*speed),unit:'pcs/min'},{label:'FIRST PASS YIELD',value:defective?'97.8':'99.1',unit:'%'},{label:'LINE UTILIZATION',value:running?'92.4':'0.0',unit:'%'}],[fault,speed,defective,running])
   return <section className="digital-twin">
-    <div className="twin-head"><div><div className="twin-kicker"><span/> SPATIAL OPERATIONS · LINE A</div><h2>Factory digital twin</h2><p>Interactive production cell · Select any station to inspect its telemetry</p></div><div className={'twin-live '+(fault?'fault':'')}><i/>{fault?'SIMULATED FAULT':'SIMULATION LIVE'}</div></div>
+    <div className="twin-head"><div><div className="twin-kicker"><span/> SPATIAL OPERATIONS · LINE A</div><h2>Digital Queen – Advanced 3D Machine</h2><p>Interactive production cell · Select any station to inspect its telemetry</p></div><div className={'twin-live '+(fault?'fault':'')}><i/>{fault?'SIMULATED FAULT':'SIMULATION LIVE'}</div></div>
     <div className="twin-kpis">{kpis.map(k=><div key={k.label}><small>{k.label}</small><b>{k.value}<em>{k.unit}</em></b></div>)}</div>
     <div className="twin-stage">
       <div className="twin-stage-top"><span><i/> 3D FACILITY MODEL <b>·</b> AUTOMOTIVE / PRESS LINE 01</span><span>SCENE {String(reset+1).padStart(2,'0')} · {cameraMode.toUpperCase()} VIEW</span></div>
-      <Canvas key={reset + cameraMode} shadows dpr={[1,1.6]} camera={{position:cameraMode === "top" ? [0,12,.01] : [8,6.4,9],fov:cameraMode === "top" ? 43 : 37}}>
+      <Canvas key={reset+cameraMode} shadows dpr={[1,1.6]} camera={{position:cameraMode==='top'?[0,13,.01]:[9,6.1,9],fov:cameraMode==='top'?43:35}}>
         <Scene running={running} speed={speed} defective={defective} fault={fault} onSelect={setSelected} selected={selected}/>
-        <OrbitControls makeDefault enableDamping dampingFactor={.08} minDistance={5} maxDistance={18} maxPolarAngle={Math.PI/2.05}/>
+        <OrbitControls makeDefault enableDamping dampingFactor={.08} minDistance={5} maxDistance={19} maxPolarAngle={Math.PI/2.04}/>
       </Canvas>
       <div className="twin-overlay twin-overlay-left"><span className="overlay-chip"><i className="ok-dot"/> 2 RUNNING</span><span className="overlay-chip"><i className="warn-dot"/> {fault?'1 CRITICAL':'1 WARNING'}</span><span className="overlay-chip"><i className="idle-dot"/> 1 STANDBY</span></div>
-      <div className="twin-overlay twin-overlay-right"><button onClick={()=>setReset(v=>v+1)} title="Reset camera"><RotateCcw size={14}/></button><button onClick={()=>setCameraMode(v=>v==='orbit'?'top':'orbit')} title="Toggle camera view"><Camera size={14}/></button></div>
-      <div className="twin-overlay twin-overlay-bottom"><button className="play-control" onClick={()=>setRunning(v=>!v)}>{running?<Pause size={13}/>:<Play size={13}/>} {running?'PAUSE LINE':'RESUME LINE'}</button><label>SIM SPEED <select value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value="0.5">0.5×</option><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><button onClick={()=>setDefective(v=>!v)} className={defective?'active-tool':''}><Zap size={13}/> {defective?'DEFECT ON':'DEFECT OFF'}</button><button onClick={()=>setFault(v=>!v)} className={fault?'danger-tool':''}><AlertTriangle size={13}/> {fault?'CLEAR FAULT':'TRIGGER FAULT'}</button></div>
+      <HealthPanel fault={fault} selected={selected}/>
+      <div className="twin-overlay twin-overlay-right"><button onClick={()=>setReset(v=>v+1)} title="Reset camera"><RotateCcw size={15}/></button><button onClick={()=>setCameraMode(v=>v==='orbit'?'top':'orbit')} title="Toggle camera view"><Camera size={15}/></button><button onClick={()=>setReset(v=>v+1)} title="Reframe scene"><Maximize size={15}/></button></div>
+      <div className="twin-overlay twin-overlay-bottom"><button className="play-control" onClick={()=>setRunning(v=>!v)}>{running?<Pause size={13}/>:<Play size={13}/>} {running?'PAUSE LINE':'RESUME LINE'}</button><label><select value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value=".5">0.5×</option><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><button onClick={()=>setDefective(v=>!v)} className={defective?'active-tool':''}><Zap size={13}/> {defective?'DEFECT ON':'DEFECT OFF'}</button><button onClick={()=>setFault(v=>!v)} className={fault?'danger-tool':''}><Bell size={13}/> {fault?'CLEAR FAULT':'FUTURE ALERT'}</button></div>
+      <div className="twin-brand-plaque"><span>♛</span><div><b>Digital Queen</b><small>Next-Gen Smart Manufacturing</small><em>Smarter · Faster · Zero Defect</em></div></div>
     </div>
     <div className="twin-lower">
       <div className="station-list"><div className="twin-panel-title"><b>ASSET REGISTER</b><span>4 STATIONS</span></div>{machines.map(m=><button key={m.id} onClick={()=>setSelected(m)} className={selected.id===m.id?'selected':''}><i style={{background:fault&&m.id==='CV-03'?'#ef686d':statusColor[m.state]}}/><span><b>{m.name}</b><small>{m.id} · {m.state.toUpperCase()}</small></span><em>›</em></button>)}</div>
