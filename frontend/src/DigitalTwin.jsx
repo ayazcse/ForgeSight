@@ -92,13 +92,13 @@ function RobotArm() {
   useFrame(({clock})=>{if(shoulder.current){shoulder.current.rotation.z=Math.sin(clock.elapsedTime*1.1)*.28;elbow.current.rotation.z=Math.sin(clock.elapsedTime*1.1+.8)*.38}})
   return <group position={[0,.72,0]}>
     <group ref={shoulder} position={[0,.18,0]}>
-      <mesh position={[0,.52,0]} rotation={[0,0,-.28]} castShadow><boxGeometry args={[.32,1.05,.34]}/><meshStandardMaterial color="#e7a83f" metalness={.72}}/></mesh>
-      <mesh position={[.14,1.04,0]} castShadow><sphereGeometry args={[.23,24,24]}/><meshStandardMaterial color="#3e566a" metalness={.85}}/></mesh>
+      <mesh position={[0,.52,0]} rotation={[0,0,-.28]} castShadow><boxGeometry args={[.32,1.05,.34]}/><meshStandardMaterial color="#e7a83f" metalness={.72}/></mesh>
+      <mesh position={[.14,1.04,0]} castShadow><sphereGeometry args={[.23,24,24]}/><meshStandardMaterial color="#3e566a" metalness={.85}/></mesh>
       <group ref={elbow} position={[.14,1.04,0]}>
-        <mesh position={[.32,.28,0]} rotation={[0,0,-.65]} castShadow><boxGeometry args={[.24,.88,.28]}/><meshStandardMaterial color="#e7a83f" metalness={.72}}/></mesh>
-        <mesh position={[.62,.55,0]} castShadow><sphereGeometry args={[.16,20,20]}/><meshStandardMaterial color="#d5dfe6" metalness={.8}}/></mesh>
-        <mesh position={[.73,.7,0]} rotation={[0,0,-.35]}><boxGeometry args={[.15,.38,.18]}/><meshStandardMaterial color="#e0a33a" metalness={.7}}/></mesh>
-        {[-.09,.09].map(z=><mesh key={z} position={[.78,.49,z]}><boxGeometry args={[.055,.26,.045]}/><meshStandardMaterial color="#d9e1e8" metalness={.85}}/></mesh>)}
+        <mesh position={[.32,.28,0]} rotation={[0,0,-.65]} castShadow><boxGeometry args={[.24,.88,.28]}/><meshStandardMaterial color="#e7a83f" metalness={.72}/></mesh>
+        <mesh position={[.62,.55,0]} castShadow><sphereGeometry args={[.16,20,20]}/><meshStandardMaterial color="#d5dfe6" metalness={.8}/></mesh>
+        <mesh position={[.73,.7,0]} rotation={[0,0,-.35]}><boxGeometry args={[.15,.38,.18]}/><meshStandardMaterial color="#e0a33a" metalness={.7}/></mesh>
+        {[-.09,.09].map(z=><mesh key={z} position={[.78,.49,z]}><boxGeometry args={[.055,.26,.045]}/><meshStandardMaterial color="#d9e1e8" metalness={.85}/></mesh>)}
       </group>
     </group>
   </group>
