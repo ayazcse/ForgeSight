@@ -86,6 +86,45 @@ function Machine({ item, onSelect, active, fault, speed, running, defective, onB
       <Box position={[0,.48,.15]} size={[.58,.12,.42]} color="#d7a13e"/>
       <Box position={[0,2.1,.72]} size={[.62,.12,.04]} color="#e4b247"/>
     </>}
+    {robot && <group>
+      <Box position={[-.05,2.62,0]} size={[1.75,.12,.18]} color="#8195a6"/>
+      {[-.58,.58].map((z,i)=><group key={z} position={[i === 0 ? -.62 : .62,1.08,z]}>
+        <mesh><cylinderGeometry args={[.19,.23,.2,24]}/><meshStandardMaterial color="#d99d3d" metalness={.8}/></mesh>
+        <mesh position={[i === 0 ? .2 : -.2,.35,0]} rotation={[0,0,i === 0 ? -.42 : .42]}><boxGeometry args={[.16,.72,.16]}/><meshStandardMaterial color="#e4ad48" metalness={.72}/></mesh>
+        <mesh position={[i === 0 ? .39 : -.39,.68,0]}><sphereGeometry args={[.12,16,16]}/><meshStandardMaterial color="#526b7e" metalness={.9}/></mesh>
+        <mesh position={[i === 0 ? .5 : -.5,.55,0]}><boxGeometry args={[.1,.25,.12]}/><meshStandardMaterial color="#aebdca" metalness={.85}/></mesh>
+        <pointLight position={[i === 0 ? .52 : -.52,.42,0]} color="#ffb64c" intensity={.7} distance={.8}/>
+      </group>)}
+    </group>}
+    {vision && <group>
+      <Box position={[0,1.35,-.48]} size={[1.55,2.35,.12]} color="#526b7e"/>
+      <Box position={[0,2.56,0]} size={[1.7,.16,1.55]} color="#b9c7d2"/>
+      <Box position={[-.78,1.38,0]} size={[.1,2.25,1.5]} color="#71879a"/>
+      <Box position={[.78,1.38,0]} size={[.1,2.25,1.5]} color="#71879a"/>
+      {[-.48,-.16,.16,.48].map(x=><group key={x}>
+        <mesh position={[x,2.43,.28]}><cylinderGeometry args={[.055,.055,.35,16]}/><meshStandardMaterial color="#8ea1b0" metalness={.8}/></mesh>
+        <mesh position={[x,2.23,.28]}><coneGeometry args={[.09,.16,16]}/><meshStandardMaterial color="#37d5cf" emissive="#0a6c68" emissiveIntensity={.4}/></mesh>
+      </group>)}
+      <Box position={[0,.18,.62]} size={[1.55,.08,.08]} color="#35cfc5"/>
+      <Html position={[0,2.72,.78]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-machine-logo">PAINT BOOTH · VISION SCAN</div></Html>
+    </group>}
+    {press && <group>
+      <Box position={[0,.72,-.48]} size={[1.25,.12,.55]} color="#d49a39"/>
+      <Box position={[0,1.05,-.48]} size={[.72,.48,.42]} color="#566d80" metalness={.78}/>
+      <mesh position={[0,1.34,-.48]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.2,.2,.48,28}/><meshStandardMaterial color="#aebdca" metalness={.9}/></mesh>
+      {[-.24,.24].map(x=><mesh key={x} position={[x,.82,-.48]}><cylinderGeometry args={[.08,.08,.25,16]}/><meshStandardMaterial color="#d5a047" metalness={.85}/></mesh>)}
+      <Box position={[0,.52,.72]} size={[1.35,.08,.16]} color="#26394c"/>
+      <Html position={[0,2.72,.76]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-machine-logo">POWERTRAIN · ENGINE MARRIAGE</div></Html>
+    </group>}
+    {reject && <group>
+      <Box position={[-.62,1.35,0]} size={[.13,2.65,.16]} color="#b6c5d0"/>
+      <Box position={[.62,1.35,0]} size={[.13,2.65,.16]} color="#b6c5d0"/>
+      <Box position={[0,2.67,0]} size={[1.35,.16,.2]} color="#526b7e"/>
+      <Box position={[0,2.48,.18]} size={[.9,.12,.06]} color="#1b3347"/>
+      {[-.45,0,.45].map(x=><mesh key={x} position={[x,2.35,.25]}><sphereGeometry args={[.07,16,16]}/><meshBasicMaterial color="#35d8d0"/></mesh>)}
+      {[-.42,.42].map(x=><mesh key={x} position={[x,.3,.35]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.13,.13,.72,20]}/><meshStandardMaterial color="#657d90" metalness={.86}/></mesh>)}
+      <Html position={[0,2.92,.4]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-machine-logo">END-OF-LINE · 360° INSPECTION</div></Html>
+    </group>}
     <Box position={[0,.28,.88]} size={[1.08,.08,.05]} color="#172b3b"/>
     <mesh ref={pulse} position={[.66,1.55,.62]}><sphereGeometry args={[.075,16,16]}/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={.6}/></mesh>
     <mesh position={[-.66,1.56,.62]}><boxGeometry args={[.16,.35,.035]}/><meshStandardMaterial color="#142333" metalness={.5}/></mesh>
