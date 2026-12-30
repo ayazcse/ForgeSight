@@ -60,9 +60,10 @@ def analytics_overview(
             ProductionEvent.organization_id == actor.organization_id,
             ProductionEvent.occurred_at >= since,
         )
-        .order_by(ProductionEvent.occurred_at.asc())
+        .order_by(ProductionEvent.occurred_at.desc())
         .limit(10000)
     ).all()
+    production = list(reversed(production))
     downtime = db.scalars(
         select(DowntimeEvent)
         .where(
@@ -91,9 +92,11 @@ def analytics_overview(
             TelemetryRecord.organization_id == actor.organization_id,
             TelemetryRecord.occurred_at >= since,
         )
-        .order_by(TelemetryRecord.occurred_at.asc())
+        .order_by(TelemetryRecord.occurred_at.desc())
         .limit(10000)
     ).all()
+
+    telemetry = list(reversed(telemetry))
 
     daily = {}
     for offset in range(days - 1, -1, -1):
