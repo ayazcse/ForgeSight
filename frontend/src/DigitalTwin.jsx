@@ -95,21 +95,32 @@ function Machine({ item, onSelect, active, fault, speed, running, defective, onB
   </group>
 }
 
-function VehicleBody({ paint = '#c8d5df' }) {
+function VehicleBody({ paint = '#c8d5df', ev = false }) {
+  const glass = '#17364a'
   return <group>
-    <mesh position={[0,0,0]} castShadow><boxGeometry args={[1.12,.22,.52]}/><meshPhysicalMaterial color={paint} metalness={.68} roughness={.24} clearcoat={.8}/></mesh>
-    <mesh position={[-.08,.19,0]} castShadow><boxGeometry args={[.58,.28,.45]}/><meshPhysicalMaterial color={paint} metalness={.62} roughness={.2} clearcoat={1}/></mesh>
-    <mesh position={[-.08,.2,.232]}><boxGeometry args={[.43,.19,.012]}/><meshPhysicalMaterial color="#17364a" metalness={.2} roughness={.12} transparent opacity={.92}/></mesh>
-    <mesh position={[-.08,.2,-.232]}><boxGeometry args={[.43,.19,.012]}/><meshPhysicalMaterial color="#17364a" metalness={.2} roughness={.12} transparent opacity={.92}/></mesh>
-    <mesh position={[.47,.055,.267]}><boxGeometry args={[.12,.07,.018]}/><meshBasicMaterial color="#dff6ff"/></mesh>
-    <mesh position={[.47,.055,-.267]}><boxGeometry args={[.12,.07,.018]}/><meshBasicMaterial color="#dff6ff"/></mesh>
-    {[-.34,.34].flatMap(x=>[-.285,.285].map(z=><group key={x+':'+z} position={[x,-.105,z]} rotation={[Math.PI/2,0,0]}>
-      <mesh castShadow><cylinderGeometry args={[.13,.13,.075,24]}/><meshStandardMaterial color="#111923" roughness={.86}/></mesh>
-      <mesh position={[0,0,.04]}><cylinderGeometry args={[.065,.065,.078,20]}/><meshStandardMaterial color="#aab8c4" metalness={.92} roughness={.2}/></mesh>
+    <mesh position={[0,0,0]} castShadow><boxGeometry args={[1.42,.2,.62]}/><meshPhysicalMaterial color={paint} metalness={.72} roughness={.22} clearcoat={1}/></mesh>
+    <mesh position={[.34,.075,0]} castShadow><boxGeometry args={[.48,.18,.64]}/><meshPhysicalMaterial color={paint} metalness={.7} roughness={.2} clearcoat={1}/></mesh>
+    <mesh position={[-.48,.07,0]} castShadow><boxGeometry args={[.36,.17,.63]}/><meshPhysicalMaterial color={paint} metalness={.7} roughness={.2} clearcoat={1}/></mesh>
+    <mesh position={[-.06,.235,0]} castShadow><boxGeometry args={[.7,.29,.49]}/><meshPhysicalMaterial color={paint} metalness={.65} roughness={.19} clearcoat={1}/></mesh>
+    <mesh position={[-.06,.245,0]}><boxGeometry args={[.48,.025,.43]}/><meshStandardMaterial color="#25394b" metalness={.65} roughness={.24}/></mesh>
+    <mesh position={[.305,.25,0]} rotation={[0,0,-.48]}><boxGeometry args={[.035,.27,.45]}/><meshPhysicalMaterial color={glass} metalness={.25} roughness={.12} transparent opacity={.94}/></mesh>
+    <mesh position={[-.43,.25,0]} rotation={[0,0,.48]}><boxGeometry args={[.035,.27,.45]}/><meshPhysicalMaterial color={glass} metalness={.25} roughness={.12} transparent opacity={.94}/></mesh>
+    {[-.06,.17].map(x=>[-.252,.252].map(z=><mesh key={x+':'+z} position={[x,.245,z]}><boxGeometry args={[.18,.17,.012]}/><meshPhysicalMaterial color={glass} metalness={.25} roughness={.1} transparent opacity={.96}/></mesh>))}
+    {[-.22,.22].map(z=><group key={z}>
+      <mesh position={[.715,.015,z]}><boxGeometry args={[.018,.075,.12]}/><meshBasicMaterial color="#eaf8ff"/></mesh>
+      <mesh position={[-.715,.015,z]}><boxGeometry args={[.018,.07,.12]}/><meshBasicMaterial color="#f45f63"/></mesh>
+    </group>)}
+    <mesh position={[.73,-.055,0]}><boxGeometry args={[.025,.06,.36]}/><meshStandardMaterial color="#26394b" metalness={.8}/></mesh>
+    <mesh position={[-.73,-.055,0]}><boxGeometry args={[.025,.06,.36]}/><meshStandardMaterial color="#26394b" metalness={.8}/></mesh>
+    {[-.43,.43].flatMap(x=>[-.325,.325].map(z=><group key={x+':'+z} position={[x,-.105,z]} rotation={[Math.PI/2,0,0]}>
+      <mesh castShadow><cylinderGeometry args={[.145,.145,.085,28]}/><meshStandardMaterial color="#101820" roughness={.9}/></mesh>
+      <mesh position={[0,0,.047]}><cylinderGeometry args={[.078,.078,.09,24]}/><meshStandardMaterial color="#b9c8d2" metalness={.95} roughness={.18}/></mesh>
+      <mesh position={[0,0,.096]}><cylinderGeometry args={[.026,.026,.012,16]}/><meshStandardMaterial color="#526b7e" metalness={.9}/></mesh>
     </group>))}
+    {[-.29,.29].map(z=><mesh key={z} position={[0,-.035,z]}><boxGeometry args={[.78,.055,.025]}/><meshStandardMaterial color="#647e91" metalness={.8}/></mesh>)}
+    {ev && <mesh position={[-.08,.12,0]}><boxGeometry args={[.42,.035,.34]}/><meshStandardMaterial color="#3ed6c5" emissive="#0d665f" emissiveIntensity={.35}/></mesh>}
   </group>
 }
-
 function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
   const elapsed=useRef(0)
   const lastDeliveryCycle=useRef(-1), lastDecisionCycle=useRef(-1), boxTag=useRef(null)
