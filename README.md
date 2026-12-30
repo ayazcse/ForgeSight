@@ -16,7 +16,15 @@ ForgeSight is an AI-assisted industrial quality and production monitoring protot
 - `backend/` — REST API and simulation seed endpoints
 
 ## Run in GitHub Codespaces
-Open two terminals.
+From the repository root, run the one-command launcher:
+
+```bash
+bash scripts/start-dev.sh
+```
+
+It installs the backend/frontend dependencies, starts the API on port 8000 and starts Vite on port 5173. Codespaces port forwarding is configured automatically when its environment variables are available. Open forwarded port 5173.
+
+For manual startup, open two terminals.
 
 ### Backend
 ```bash
