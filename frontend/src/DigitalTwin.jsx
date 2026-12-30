@@ -4,6 +4,7 @@ import { ContactShadows, Environment, Html, OrbitControls } from '@react-three/d
 import { Activity, AlertTriangle, Camera, Gauge, Pause, Play, RotateCcw, Zap, Maximize, Bell, CheckCircle2, Minimize2 } from 'lucide-react'
 import * as THREE from 'three'
 import './DigitalTwin.css'
+import ProductOperations from './ProductOperations'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
@@ -466,6 +467,7 @@ export default function DigitalTwin({accessToken=''}) {
       <div className="process-guide-legend"><span className="pass">● PASS → Green output</span><span className="reject">● REJECT → Red side lane / reject bin</span><span>Defect simulation: <b>{defective?'ON':'OFF'}</b></span></div>
     </div>
     <ScenarioLab />
+    <ProductOperations lineRunning={running} speed={speed} defective={defective}/>
     <div className="twin-lower">
       <div className="station-list"><div className="twin-panel-title"><b>ASSET REGISTER</b><span>4 STATIONS</span></div>{machines.map(m=><button key={m.id} onClick={()=>setSelected(m)} className={selected.id===m.id?'selected':''}><i style={{background:fault&&m.id==='CV-03'?'#ef686d':statusColor[m.state]}}/><span><b>{m.name}</b><small>{m.id} · {m.state.toUpperCase()}</small></span><em>›</em></button>)}</div>
       <div className="asset-detail"><div className="twin-panel-title"><b>ASSET TELEMETRY</b><span>{selected.id} · LIVE SIMULATION</span></div><div className="asset-name"><div><small>SELECTED EQUIPMENT</small><h3>{selected.name}</h3></div><span className={'asset-state '+(fault&&selected.id==='CV-03'?'critical':selected.state)}>{fault&&selected.id==='CV-03'?'CRITICAL':selected.state.toUpperCase()}</span></div><div className="telemetry-grid"><div><Activity/><small>TEMPERATURE</small><b>{selected.temp}</b></div><div><Gauge/><small>VIBRATION</small><b>{selected.vibration}</b></div><div><Zap/><small>MOTOR LOAD</small><b>{selected.load}</b></div><div><RotateCcw/><small>OPERATING HOURS</small><b>{selected.hours}</b></div></div><div className="asset-foot"><span>MAINTENANCE CONDITION</span><b>{fault&&selected.id==='CV-03'?'Inspection required':'Within operating envelope'}</b></div></div>
