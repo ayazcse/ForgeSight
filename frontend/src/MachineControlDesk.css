@@ -1,0 +1,68 @@
+.machine-desk{margin-top:14px;padding:17px;border:1px solid #29495f;border-radius:9px;background:linear-gradient(145deg,#0a1927,#0a1522);color:#e7f0f8}
+.machine-desk-head,.machine-detail-heading,.machine-subhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.machine-desk-head>div>span,.machine-detail-heading>div>span{color:#60d6c9;font:8px 'DM Mono';letter-spacing:1px}
+.machine-desk-head h3{margin:5px 0;color:#eaf3fb;font:700 17px Manrope}
+.machine-desk-head p{margin:0;color:#8fa8bc;font:10px 'DM Sans'}
+.machine-new-wo{display:flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #277c75;border-radius:4px;background:#103d3b;color:#d9fff8;font:700 8px 'DM Mono';cursor:pointer;white-space:nowrap}
+.machine-desk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+.machine-desk-card{min-width:0;text-align:left;padding:11px;border:1px solid #294459;border-radius:6px;background:#102235;color:#e5eff7;cursor:pointer;transition:border-color .18s,transform .18s}
+.machine-desk-card:hover{border-color:#55c9bd;transform:translateY(-1px)}
+.machine-desk-card.selected{border-color:#53cfc2;box-shadow:inset 0 0 0 1px #53cfc233}
+.machine-desk-card.down{border-color:#9b5558}
+.machine-desk-card-top{display:flex;justify-content:space-between;gap:5px;align-items:center}
+.machine-desk-card-top>b{color:#75ddd2;font:700 9px 'DM Mono'}
+.machine-desk-card-top>span,.machine-detail-heading>span{padding:3px 5px;border-radius:3px;font:7px 'DM Mono'}
+.state-running{background:#123a32;color:#6de0b2}.state-standby{background:#26384b;color:#a9bfd0}.state-danger{background:#48272b;color:#ff9b9e}
+.machine-desk-card h4{margin:9px 0 4px;color:#e5eff7;font:600 11px Manrope;min-height:27px}
+.machine-desk-mode{color:#8ba5b8;font:7px 'DM Mono'}
+.machine-desk-mode span{color:#4dcfc1;padding:0 3px}
+.machine-desk-readings{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:11px;padding-top:9px;border-top:1px solid #243d51}
+.machine-desk-readings span{display:grid;gap:4px}
+.machine-desk-readings small{color:#7692a7;font:7px 'DM Mono'}
+.machine-desk-readings b{color:#d8e6ef;font:600 9px 'DM Mono'}
+.machine-desk-down{display:flex;align-items:center;gap:6px;margin-top:10px;color:#8faabd;font:7px 'DM Mono'}
+.machine-desk-down svg{color:#65d6c9}
+.machine-wo-form{display:grid;grid-template-columns:1fr 1fr 1.3fr auto;gap:10px;align-items:end;margin-bottom:12px;padding:12px;border:1px solid #35665f;border-radius:6px;background:#0e2a2e}
+.machine-wo-form>div{display:grid;gap:4px}
+.machine-wo-form>div b{color:#e1f8f3;font:700 9px 'DM Mono'}
+.machine-wo-form>div small{color:#81aaa5;font:7px 'DM Mono'}
+.machine-wo-form label{display:grid;gap:5px;color:#9bb6c4;font:7px 'DM Mono'}
+.machine-wo-form select{min-width:0;padding:8px;border:1px solid #35586a;border-radius:4px;background:#102235;color:#e6f0f7;font:9px 'DM Sans'}
+.machine-wo-form>button{padding:9px 11px;border:1px solid #3b9c8e;border-radius:4px;background:#17675e;color:white;font:700 8px 'DM Mono';cursor:pointer}
+.machine-desk-detail{padding:13px;border:1px solid #294459;border-radius:6px;background:#0e1f2e}
+.machine-detail-heading{padding-bottom:11px;border-bottom:1px solid #243c50}
+.machine-detail-heading h4{margin:4px 0 0;color:#e6f0f8;font:700 13px Manrope}
+.machine-control-row{display:grid;grid-template-columns:1fr 1.4fr;gap:14px;padding:12px 0}
+.machine-mode-control,.machine-action-control{display:grid;gap:7px}
+.machine-mode-control>small,.machine-action-control>small{color:#7794a9;font:7px 'DM Mono';letter-spacing:.6px}
+.machine-mode-control>div,.machine-action-control>div{display:flex;flex-wrap:wrap;gap:6px}
+.machine-mode-control button,.machine-action-control button{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid #35546a;border-radius:4px;background:#132a3c;color:#9fb6c8;font:7px 'DM Mono';cursor:pointer}
+.machine-mode-control button.active{border-color:#3ba99b;background:#123c3a;color:#8ff1e0}
+.machine-action-control button.stop{border-color:#895052;color:#ffb1b2}
+.machine-action-control button.restore{border-color:#2d8b70;color:#8de5bd}
+.machine-action-control button:hover,.machine-mode-control button:hover{border-color:#62cfc2}
+.machine-detail-note{display:flex;align-items:flex-start;gap:8px;padding:9px;border:1px solid #28475a;border-radius:4px;background:#102b39;color:#8eaebe;font:8px 'DM Sans';line-height:1.5}
+.machine-detail-note svg{flex:none;color:#69d9cb}
+.machine-desk-bottom{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.machine-workorders,.machine-events{min-width:0;padding:12px;border:1px solid #263f53;border-radius:6px;background:#0d1d2b}
+.machine-subhead{margin-bottom:9px}
+.machine-subhead>b{display:flex;align-items:center;gap:7px;color:#c6d9e7;font:700 8px 'DM Mono'}
+.machine-subhead>b svg{color:#64d4c8}
+.machine-subhead>span{color:#7894a9;font:7px 'DM Mono'}
+.machine-wo-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #203649}
+.machine-wo-row>div{display:grid;gap:4px;min-width:0}
+.machine-wo-row b{color:#75dcd2;font:700 8px 'DM Mono'}
+.machine-wo-row span{color:#91a9bb;font:8px 'DM Sans'}
+.machine-wo-row button{padding:6px 8px;border:1px solid #3a756b;border-radius:3px;background:#123a35;color:#a1e9d7;font:7px 'DM Mono';cursor:pointer;white-space:nowrap}
+.machine-wo-row button.closed{border-color:#31485a;background:#1b3040;color:#7f99ab}
+.machine-no-data{padding:15px 3px;color:#829db0;font:9px 'DM Sans';line-height:1.5}
+.machine-event-list{display:grid;gap:0;max-height:185px;overflow:auto}
+.machine-event{display:grid;grid-template-columns:6px 56px 52px minmax(0,1fr);align-items:start;gap:7px;padding:7px 0;border-bottom:1px solid #1d3346;color:#91a9bb;font:8px 'DM Sans'}
+.machine-event>i{width:6px;height:6px;margin-top:3px;border-radius:50%;background:#5acdc2}
+.machine-event>i.event-red{background:#f0767b}.machine-event>i.event-green{background:#64d9a8}.machine-event time{color:#7792a6;font:7px 'DM Mono'}
+.machine-event>b{color:#c5d6e3;font:7px 'DM Mono'}
+.machine-event>span{line-height:1.4}
+.machine-desk-footnote{display:flex;gap:7px;margin-top:10px;padding-top:9px;border-top:1px solid #20394c;color:#7893a8;font:7px 'DM Mono';line-height:1.6}
+.machine-desk-footnote svg{flex:none;color:#e8b65c;margin-top:1px}
+@media(max-width:850px){.machine-desk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.machine-wo-form{grid-template-columns:1fr 1fr}.machine-wo-form>div{grid-column:1/-1}}
+@media(max-width:560px){.machine-desk{padding:12px}.machine-desk-head{align-items:flex-start;flex-direction:column}.machine-desk-grid{gap:6px}.machine-desk-card{padding:9px}.machine-desk-bottom,.machine-control-row{grid-template-columns:1fr}.machine-wo-form{grid-template-columns:1fr}.machine-wo-form>div{grid-column:auto}.machine-event{grid-template-columns:6px 48px 46px minmax(0,1fr);gap:5px}}
