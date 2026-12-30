@@ -1,0 +1,8 @@
+# Optional dependencies for offline/local model training.
+# Install separately from the lightweight API requirements:
+#   pip install -r backend/requirements-training.txt
+torch>=2.2,<3.0
+torchvision>=0.17,<1.0
+scikit-learn>=1.4,<2.0
+numpy>=1.26,<3.0
+Pillow>=10.0
