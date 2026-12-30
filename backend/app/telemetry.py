@@ -243,3 +243,43 @@ def latest_telemetry(
         "count": len(items),
         "source": "authenticated_gateway_ingestion",
     }
+
+
+@telemetry_router.get("/history")
+def telemetry_history(
+    machine_id: str = Query(min_length=5, max_length=40),
+    metric_name: str = Query(min_length=3, max_length=40),
+    limit: int = Query(default=60, ge=2, le=500),
+    actor: Actor = Depends(get_current_actor),
+    db: Session = Depends(get_db),
+):
+    if machine_id not in MACHINE_IDS:
+        raise HTTPException(status_code=422, detail="Unknown ForgeSight machine ID.")
+    if metric_name not in METRIC_UNITS:
+        raise HTTPException(status_code=422, detail="Unsupported telemetry metric.")
+    rows = db.scalars(
+        select(TelemetryRecord)
+        .where(
+            TelemetryRecord.organization_id == actor.organization_id,
+            TelemetryRecord.machine_id == machine_id,
+            TelemetryRecord.metric_name == metric_name,
+        )
+        .order_by(TelemetryRecord.occurred_at.desc())
+        .limit(limit)
+    ).all()
+    items = list(reversed(rows))
+    return {
+        "items": [
+            {
+                "id": row.id,
+                "machine_id": row.machine_id,
+                "metric_name": row.metric_name,
+                "value": row.value,
+                "unit": row.unit,
+                "occurred_at": utc_iso(row.occurred_at),
+            }
+            for row in items
+        ],
+        "count": len(items),
+        "source": "authenticated_gateway_history",
+    }
