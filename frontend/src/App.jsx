@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { Activity, AlertTriangle, ArrowUpRight, Boxes, CircleGauge, Factory, Gauge, LayoutDashboard, Radio, Settings2, ShieldCheck, Wifi } from 'lucide-react'\nimport InspectionWorkspace from './InspectionWorkspace.jsx'
+import { Activity, AlertTriangle, ArrowUpRight, Boxes, CircleGauge, Factory, Gauge, LayoutDashboard, Radio, Settings2, ShieldCheck, Wifi } from 'lucide-react'
+import InspectionWorkspace from './InspectionWorkspace.jsx'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
