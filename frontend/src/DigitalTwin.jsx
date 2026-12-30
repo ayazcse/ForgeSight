@@ -109,7 +109,7 @@ export default function DigitalTwin() {
     <div className="twin-kpis">{kpis.map(k=><div key={k.label}><small>{k.label}</small><b>{k.value}<em>{k.unit}</em></b></div>)}</div>
     <div className="twin-stage">
       <div className="twin-stage-top"><span><i/> 3D FACILITY MODEL <b>·</b> AUTOMOTIVE / PRESS LINE 01</span><span>SCENE {String(reset+1).padStart(2,'0')} · {cameraMode.toUpperCase()} VIEW</span></div>
-      <Canvas key={reset} shadows dpr={[1,1.6]} camera={{position:[8,6.4,9],fov:37}}>
+      <Canvas key={reset + cameraMode} shadows dpr={[1,1.6]} camera={{position:cameraMode === "top" ? [0,12,.01] : [8,6.4,9],fov:cameraMode === "top" ? 43 : 37}}>
         <Scene running={running} speed={speed} defective={defective} fault={fault} onSelect={setSelected} selected={selected}/>
         <OrbitControls makeDefault enableDamping dampingFactor={.08} minDistance={5} maxDistance={18} maxPolarAngle={Math.PI/2.05}/>
       </Canvas>
