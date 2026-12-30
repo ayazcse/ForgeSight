@@ -370,6 +370,31 @@ function TelemetryHistory({ accessToken, machineId }) {
  <div className="history-footnote">Trend charts use stored gateway readings only. They do not interpolate demo values or represent an ML prediction.</div></section>
 }
 
+
+function SmartAlertCentre({ telemetry, fault }) {
+ const [acknowledged,setAcknowledged]=useState([])
+ const alerts=useMemo(()=>{
+  const latest=new Map()
+  telemetry.forEach(item=>{const key=item.machine_id+'|'+item.metric_name;const old=latest.get(key);if(!old||new Date(item.occurred_at)>new Date(old.occurred_at))latest.set(key,item)})
+  const rules=[['temperature_c',70,85,'Temperature elevated','Temperature has crossed the operating watch threshold.'],['vibration_mm_s',4.5,7.1,'Vibration elevated','Vibration has crossed the condition-monitoring threshold.'],['motor_load_pct',90,97,'Motor load elevated','Motor load is above the normal watch threshold.']]
+  const next=[]
+  rules.forEach(([metric,warning,critical,label,description])=>{latest.forEach(item=>{if(item.metric_name===metric&&Number(item.value)>=warning){next.push({id:item.machine_id+'|'+metric,machine:item.machine_id,metric,value:Number(item.value),unit:item.unit,severity:Number(item.value)>=critical?'CRITICAL':'WARNING',title:label,description,time:item.occurred_at,source:'GATEWAY'})}})})
+  if(fault)next.push({id:'SIMULATED|CV-03',machine:'CV-03',metric:'simulated_fault',value:null,unit:'',severity:'CRITICAL',title:'Vision station simulated fault',description:'A fault has been manually activated in the digital-twin simulation.',time:new Date().toISOString(),source:'SIMULATION'})
+  return next.sort((a,b)=>(a.severity==='CRITICAL'?-1:1)-(b.severity==='CRITICAL'?-1:1)||new Date(b.time)-new Date(a.time))
+ },[telemetry,fault])
+ const active=alerts.filter(a=>!acknowledged.includes(a.id))
+ const acknowledge=id=>setAcknowledged(items=>items.includes(id)?items:[...items,id])
+ return <section className="smart-alert-centre">
+  <div className="alert-centre-head"><div><span>OPERATIONS · EVENT MANAGEMENT</span><h3>Smart Alert Centre</h3><p>Threshold-based monitoring · gateway events and simulation faults</p></div><div className="alert-counts"><b>{active.length}</b><small>ACTIVE</small><b>{alerts.length}</b><small>TOTAL</small></div></div>
+  <div className="alert-summary"><span><i className="critical-dot"/> {active.filter(a=>a.severity==='CRITICAL').length} CRITICAL</span><span><i className="warning-dot"/> {active.filter(a=>a.severity==='WARNING').length} WARNING</span><span><i className="ack-dot"/> {acknowledged.length} ACKNOWLEDGED</span></div>
+  {alerts.length?<div className="alert-event-list">{alerts.map(alert=><article className={'alert-event '+alert.severity.toLowerCase()+(acknowledged.includes(alert.id)?' acknowledged':'')} key={alert.id}>
+   <div className="alert-event-icon">{alert.severity==='CRITICAL'?'!':'▲'}</div><div className="alert-event-main"><div className="alert-event-meta"><b>{alert.severity}</b><span>{alert.machine}</span><span>{alert.source}</span></div><h4>{alert.title}</h4><p>{alert.description}</p><small>{alert.value===null?'Manual simulation event':alert.metric.replaceAll('_',' ').toUpperCase()+' · '+alert.value+' '+alert.unit} · {new Date(alert.time).toLocaleString()}</small></div>
+   <div className="alert-event-action">{acknowledged.includes(alert.id)?<span>ACKNOWLEDGED</span>:<button onClick={()=>acknowledge(alert.id)}>ACKNOWLEDGE</button>}</div>
+  </article>)}</div>:<div className="alert-empty"><b>All clear</b><span>No threshold breaches in the latest connected sensor readings. Simulate a fault to test a critical event.</span></div>}
+  <div className="alert-disclaimer">Threshold alerts are rule-based operational indicators, not certified safety alarms. Acknowledgements are held in this browser session only; persistent audit history and external notifications are not enabled.</div>
+ </section>
+}
+
 export default function DigitalTwin({accessToken=''}) {
   const [running,setRunning]=useState(true),[speed,setSpeed]=useState(1),[defective,setDefective]=useState(false),[boxStatus,setBoxStatus]=useState('WAITING FOR ROBOT'),[fault,setFault]=useState(false),[selected,setSelected]=useState(machines[0]),[reset,setReset]=useState(0),[cameraMode,setCameraMode]=useState('orbit'),[isFullscreen,setIsFullscreen]=useState(false)
   const sceneLayoutRef=useRef(null)
@@ -447,6 +472,7 @@ export default function DigitalTwin({accessToken=''}) {
     </div>
     <MaintenanceIntelligence items={machines} telemetry={telemetry} fault={fault}/>
     <TelemetryHistory accessToken={accessToken} machineId={selected.id}/>
+    <SmartAlertCentre telemetry={telemetry} fault={fault}/>
     <div className="twin-disclaimer">{telemetryState==='gateway'?'GATEWAY DATA AVAILABLE FOR CONNECTED SENSORS · LINE GEOMETRY AND OEE REMAIN SIMULATED.':telemetryState==='waiting'?'GATEWAY CONNECTED · WAITING FOR SENSOR EVENTS. LINE KPIs REMAIN SIMULATED.':telemetryState==='unavailable'?'TELEMETRY API UNAVAILABLE · SHOWING DEMO SENSOR VALUES.':'SIMULATED DIGITAL TWIN · Telemetry, throughput and machine states are demo values until a gateway is connected.'}</div>
   </section>
 }
