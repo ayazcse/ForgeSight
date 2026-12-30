@@ -172,3 +172,32 @@
 .scenario-results .scenario-good{color:#55dfb2}.scenario-results .scenario-bad{color:#ff9298}
 .scenario-note{margin-top:12px;color:#8199aa;font-size:9px;line-height:1.5}
 @media(max-width:700px){.scenario-controls{grid-template-columns:1fr 1fr}.scenario-controls label:last-child{grid-column:1/-1}.scenario-results{grid-template-columns:1fr 1fr}.scenario-heading{flex-direction:column}}
+
+
+.maintenance-intelligence{margin:16px 0;padding:18px;border:1px solid #24465b;border-radius:9px;background:linear-gradient(135deg,#102638,#0a1927);color:#dce9f2}
+.maintenance-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:15px}
+.maintenance-heading span{font:700 8px 'DM Mono';letter-spacing:1px;color:#48d5ce}
+.maintenance-heading h3{margin:5px 0;color:#f0f6fa;font-size:17px}
+.maintenance-heading p{margin:0;color:#89a4b8;font-size:10px}
+.maintenance-heading>b{padding:7px 9px;border:1px solid #3a566b;border-radius:5px;color:#a9c0d0;font:700 8px 'DM Mono';white-space:nowrap}
+.maintenance-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.maintenance-card{min-width:0;padding:12px;border:1px solid #24465b;border-radius:7px;background:#0b1c2a}
+.maintenance-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.maintenance-card-top>b{font:700 10px 'DM Mono';color:#eaf5fa}
+.maintenance-card-top>span{font:700 7px 'DM Mono';letter-spacing:.4px;color:#55dfb2}
+.maintenance-card.attention .maintenance-card-top>span{color:#f2b85f}
+.maintenance-card.critical .maintenance-card-top>span{color:#ff858b}
+.maintenance-score{display:flex;align-items:baseline;gap:5px;margin:13px 0 7px}
+.maintenance-score strong{font:700 27px 'DM Mono';color:#eff7fb}
+.maintenance-score small{font-size:8px;color:#809bad}
+.maintenance-meter{height:5px;overflow:hidden;border-radius:9px;background:#20384a}
+.maintenance-meter i{display:block;height:100%;border-radius:9px;background:#35d6a1}
+.maintenance-card.attention .maintenance-meter i{background:#e9ad4f}
+.maintenance-card.critical .maintenance-meter i{background:#ed6972}
+.maintenance-readings{display:flex;flex-wrap:wrap;gap:5px;margin:11px 0 7px}
+.maintenance-readings span{padding:4px 5px;border:1px solid #254459;border-radius:4px;color:#a9c0d0;font:8px 'DM Mono'}
+.maintenance-card p{min-height:24px;margin:8px 0;color:#8da8ba;font-size:9px;line-height:1.4}
+.maintenance-source{font:700 7px 'DM Mono';letter-spacing:.6px;color:#5ec9c2}
+.maintenance-footnote{margin-top:12px;color:#718da2;font-size:8px;line-height:1.5}
+@media(max-width:900px){.maintenance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.maintenance-heading{flex-direction:column}.maintenance-grid{grid-template-columns:1fr 1fr}.maintenance-card{padding:9px}.maintenance-readings span{font-size:7px}}
