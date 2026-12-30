@@ -96,7 +96,7 @@ function Machine({ item, onSelect, active, fault, speed, running, defective }) {
 }
 function RobotArm({speed=1,running=true,defective=true}) {
   const elapsed=useRef(0)
-  const lastDeliveryCycle=useRef(-1)
+  const lastDeliveryCycle=useRef(-1), boxTag=useRef(null)
   const upperLink=useRef(), lowerLink=useRef(), elbowJoint=useRef(), wrist=useRef(), gripper=useRef(), payload=useRef(), placedBox=useRef()
   const start = useMemo(()=>new THREE.Vector3(0,1.18,0),[])
   const elbow = useMemo(()=>new THREE.Vector3(),[])
@@ -157,7 +157,7 @@ function RobotArm({speed=1,running=true,defective=true}) {
         placedBox.current.position.z=THREE.MathUtils.damp(placedBox.current.position.z,rejected?4.17:1.55,5,delta)
         if(placedBox.current.position.x>12.2)placedBox.current.visible=false
       }
-      const tag=placedBox.current.userData.tag
+      const tag=boxTag.current
       if(tag){
         const inspected=placedBox.current.position.x>=3.4
         const rejected=inspected&&defective
@@ -186,7 +186,7 @@ function RobotArm({speed=1,running=true,defective=true}) {
     <group ref={placedBox} visible={false} position={[1.15,-.07,1.55]}>
       <mesh castShadow><boxGeometry args={[.46,.36,.42]}/><meshStandardMaterial color="#c8d5df" metalness={.35} roughness={.48}/></mesh>
       <mesh position={[0,.185,0]}><boxGeometry args={[.32,.018,.29]}/><meshStandardMaterial color="#e6a94c" metalness={.25}/></mesh>
-      <Html position={[0,.62,0]} center distanceFactor={7} style={{pointerEvents:'none'}}><div ref={node=>{if(node)placedBox.current.userData.tag=node}} className="twin-part-label queued">BOX-01 <b>ROBOT DELIVERED</b></div></Html>
+      <Html position={[0,.62,0]} center distanceFactor={7} style={{pointerEvents:'none'}}><div ref={boxTag} className="twin-part-label queued">BOX-01 <b>ROBOT DELIVERED</b></div></Html>
     </group>
     <Html position={[.2,2.35,1.25]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-machine-logo">PICK · LIFT · PLACE</div></Html>
   </group>
