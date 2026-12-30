@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .auth import Actor, get_current_actor, require_roles, write_audit
+from .auth import Actor, get_current_actor, require_roles, utc_iso, write_audit
 from .database import get_db
 from .models import AuditLog, InspectionRecord, User
 
@@ -45,9 +45,9 @@ def _serialize(record: InspectionRecord) -> dict:
         "result": record.result_payload,
         "human_decision": record.human_decision,
         "reviewed_by": record.reviewed_by,
-        "reviewed_at": record.reviewed_at.isoformat() if record.reviewed_at else None,
+        "reviewed_at": utc_iso(record.reviewed_at),
         "review_notes": record.review_notes,
-        "created_at": record.created_at.isoformat(),
+        "created_at": utc_iso(record.created_at),
     }
 
 
@@ -158,7 +158,7 @@ def list_audit_logs(
                 "entity_type": row.entity_type,
                 "entity_id": row.entity_id,
                 "details": row.details,
-                "created_at": row.created_at.isoformat(),
+                "created_at": utc_iso(row.created_at),
             }
             for row in rows
         ],

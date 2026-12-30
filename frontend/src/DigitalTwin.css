@@ -59,3 +59,9 @@
  .process-guide-steps{grid-template-columns:1fr 1fr;gap:8px}
  .process-arrow{display:none}
 }
+
+
+.twin-part-label.queued b{color:#b8c8d7;background:#1c3348;border:1px solid #3e586d}
+.twin-part-label.scanning b{color:#73dff0;background:#123344;border:1px solid #27728a;box-shadow:0 0 10px #39c8e522}
+.twin-part-label.pass b{color:#54e0b2;background:#10382f;border:1px solid #277e68}
+.twin-part-label.reject b{color:#ff9298;background:#411f2b;border:1px solid #8a3e4a}

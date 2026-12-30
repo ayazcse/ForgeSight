@@ -116,6 +116,38 @@ FORGESIGHT_MODEL_CONFIDENCE_THRESHOLD=0.85
 
 The API process must also have the optional dependencies from `backend/requirements-training.txt` installed. Do not enable inference with an unreviewed dataset or a checkpoint whose test report and intended classes are unknown. A class prediction is advisory and always requires human review.
 
+
+## Industrial gateway telemetry
+
+The backend exposes an authenticated, tenant-scoped HTTP ingestion endpoint for a customer-side edge gateway. A gateway can collect from a plant-approved PLC/OPC UA/MQTT adapter and forward validated readings to ForgeSight. ForgeSight does **not** connect directly to factory hardware until that customer-side connector is configured and commissioned.
+
+1. An Owner/Admin creates a gateway credential using `POST /api/v1/integrations/gateway-keys`.
+2. The API returns the secret once. Store it in the plant gateway's secret manager; the database stores only its SHA-256 digest.
+3. Send readings to `POST /api/v1/telemetry/ingest` with the `X-ForgeSight-Key` header.
+4. An authenticated organization user can read latest sensor values from `GET /api/v1/telemetry/latest`.
+5. Revoke a credential through `DELETE /api/v1/integrations/gateway-keys/{credential_id}`.
+
+Supported sensor metrics and expected units: `temperature_c` (°C), `vibration_mm_s` (mm/s), `current_a` (A), `pressure_bar` (bar), `cycle_time_ms` (ms) and `spindle_rpm` (rpm). Readings are range-checked, require a known machine ID, include a source identifier and timezone-aware event timestamp, and use an organization-scoped event ID for idempotency.
+
+Example ingestion request:
+
+```bash
+curl -X POST "$FORGESIGHT_API_URL/api/v1/telemetry/ingest" \
+  -H "X-ForgeSight-Key: $FORGESIGHT_GATEWAY_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "event_id": "press-01-telemetry-000001",
+    "machine_id": "ST-01",
+    "metric_name": "temperature_c",
+    "value": 64.2,
+    "unit": "°C",
+    "source_id": "edge-gateway-press-01",
+    "occurred_at": "2026-12-30T08:00:00Z"
+  }'
+```
+
+The endpoint stores readings but does not directly control machines or automatically trigger rejects. Configure approved network controls, certificate-based transport, gateway key rotation, rate limiting, retention/partitioning and customer site security review before production deployment.
+
 ## API endpoints
 
 - `GET /` — service metadata
@@ -124,6 +156,10 @@ The API process must also have the optional dependencies from `backend/requireme
 - `GET /api/v1/overview` — clearly marked simulated metrics
 - `GET /api/v1/line/status` — simulated station state
 - `GET /api/v1/inspection/events?limit=12` — simulated inspection records
+- `POST /api/v1/integrations/gateway-keys` — issue a one-time gateway key (Owner/Admin)
+- `GET /api/v1/integrations/gateway-keys` / `DELETE /api/v1/integrations/gateway-keys/{credential_id}` — list or revoke gateway keys
+- `POST /api/v1/telemetry/ingest` — validated sensor ingestion using `X-ForgeSight-Key`
+- `GET /api/v1/telemetry/latest` — latest per-machine sensor values for the signed-in organization
 - `POST /api/v1/inspection/image` — image validation and optional configured model inference
 
 Set `CORS_ALLOWED_ORIGINS` to a comma-separated allowlist when deploying under a different frontend origin. The default allowlist contains the local Vite origin and the current ForgeSight Render dashboard domain.
@@ -143,6 +179,8 @@ The API now includes tenant-scoped organization and operator identity foundation
 - `POST /api/v1/inspection/records/{record_id}/review` — record a human PASS/REJECT decision, reviewer identity, timestamp and notes. Rejection requires a reason; a record can only be reviewed once.
 - `GET /api/v1/audit` — read the organization audit trail (Owner/Admin).
 
+The dashboard includes an Access & Audit workspace for Owners/Admins to add existing accounts, change roles, remove membership and review the latest 20 audit events. It also manages one-time gateway keys, revocation and latest received sensor readings. New accounts must register first; outbound invitation email is not configured.
+
 Roles are Owner, Admin, Engineer, Operator and Viewer. Quality classification remains advisory: a saved candidate is not a final disposition until an authorized human operator records PASS or REJECT. Human decisions are immutable in the current workflow; corrections require a new inspection record and audit entry. All record and audit queries are scoped to the organization in the validated token; access checks reload the current membership from the database so a revoked membership stops working even before the token expires.
 
 ### Environment configuration
@@ -157,7 +195,7 @@ CORS_ALLOWED_ORIGINS=https://your-dashboard.example.com
 
 Generate the JWT secret with a cryptographically secure random generator, store it as a secret in the hosting provider and never commit it. Access tokens expire after 30 minutes. Email verification, password reset, refresh-token rotation and account recovery are not yet implemented.
 
-For local development, ForgeSight uses SQLite at `./forgesight.db`. SQLite on a typical Render service filesystem is ephemeral; use a managed PostgreSQL database for durable customer data. The app creates missing tables on first use for a fresh pilot install. Versioned Alembic migrations `0001_tenant_records` and `0002_human_review` are provided for controlled schema deployment; apply them from the repository root with `alembic -c backend/alembic.ini upgrade head` after setting `DATABASE_URL`. Tenant scoping and role checks are application-level and still need an independent security review before a paid production rollout.
+For local development, ForgeSight uses SQLite at `./forgesight.db`. SQLite on a typical Render service filesystem is ephemeral; use a managed PostgreSQL database for durable customer data. The app creates missing tables on first use for a fresh pilot install. Versioned Alembic migrations `0001_tenant_records`, `0002_human_review` and `0003_gateway_telemetry` are provided for controlled schema deployment; apply them from the repository root with `alembic -c backend/alembic.ini upgrade head` after setting `DATABASE_URL`. Tenant scoping and role checks are application-level and still need an independent security review before a paid production rollout.
 
 ## Before a paid customer deployment
 

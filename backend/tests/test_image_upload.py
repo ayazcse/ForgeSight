@@ -194,3 +194,154 @@ def test_auth_requires_long_configured_jwt_secret(monkeypatch):
         "password": "Secure-Test-Password-789!",
     })
     assert response.status_code == 503
+
+
+def test_cors_allows_role_management_preflight():
+    headers = {
+        "Origin": "http://localhost:5173",
+        "Access-Control-Request-Method": "DELETE",
+        "Access-Control-Request-Headers": "authorization,content-type",
+    }
+    response = client.options("/api/v1/organization/members/test-membership", headers=headers)
+    assert response.status_code == 200
+    allowed = response.headers.get("access-control-allow-methods", "").upper()
+    assert "PATCH" in allowed
+    assert "DELETE" in allowed
+
+
+def test_gateway_key_telemetry_ingestion_deduplication_and_tenant_isolation(monkeypatch):
+    import uuid
+
+    monkeypatch.setenv("FORGESIGHT_JWT_SECRET", "ci-gateway-test-secret-with-at-least-32-characters")
+    suffix = uuid.uuid4().hex[:10]
+    owner = client.post("/api/v1/auth/register", json={
+        "full_name": "Gateway Plant Owner",
+        "email": f"gateway-owner-{suffix}@example.com",
+        "organization_name": f"Gateway Plant {suffix}",
+        "password": "Secure-Gateway-Password-123!",
+    })
+    other = client.post("/api/v1/auth/register", json={
+        "full_name": "Other Plant Owner",
+        "email": f"other-owner-{suffix}@example.com",
+        "organization_name": f"Other Plant {suffix}",
+        "password": "Secure-Other-Password-123!",
+    })
+    assert owner.status_code == 201
+    assert other.status_code == 201
+
+    owner_headers = {"Authorization": f"Bearer {owner.json()['access_token']}"}
+    other_headers = {"Authorization": f"Bearer {other.json()['access_token']}"}
+    key_response = client.post(
+        "/api/v1/integrations/gateway-keys",
+        headers=owner_headers,
+        json={"name": "Press line edge gateway"},
+    )
+    assert key_response.status_code == 201
+    key_data = key_response.json()
+    assert key_data["api_key"].startswith("fs_live_")
+    gateway_headers = {"X-ForgeSight-Key": key_data["api_key"]}
+
+    event = {
+        "event_id": f"press-event-{suffix}",
+        "machine_id": "ST-01",
+        "metric_name": "temperature_c",
+        "value": 64.2,
+        "unit": "°C",
+        "source_id": "edge-gateway-press-01",
+        "occurred_at": "2026-12-30T08:00:00Z",
+    }
+    ingested = client.post("/api/v1/telemetry/ingest", headers=gateway_headers, json=event)
+    assert ingested.status_code == 201
+    assert ingested.json()["accepted"] is True
+    assert ingested.json()["duplicate"] is False
+
+    duplicate = client.post("/api/v1/telemetry/ingest", headers=gateway_headers, json=event)
+    assert duplicate.status_code == 201
+    assert duplicate.json()["duplicate"] is True
+
+    bad_unit = client.post(
+        "/api/v1/telemetry/ingest",
+        headers=gateway_headers,
+        json={**event, "event_id": f"bad-unit-{suffix}", "unit": "F"},
+    )
+    assert bad_unit.status_code == 422
+
+    bad_machine = client.post(
+        "/api/v1/telemetry/ingest",
+        headers=gateway_headers,
+        json={**event, "event_id": f"bad-machine-{suffix}", "machine_id": "UNKNOWN"},
+    )
+    assert bad_machine.status_code == 422
+
+    latest = client.get("/api/v1/telemetry/latest", headers=owner_headers)
+    isolated = client.get("/api/v1/telemetry/latest", headers=other_headers)
+    assert latest.status_code == 200
+    assert any(item["event_id"] == event["event_id"] for item in latest.json()["items"])
+    assert isolated.status_code == 200
+    assert isolated.json()["items"] == []
+
+    listed = client.get("/api/v1/integrations/gateway-keys", headers=owner_headers)
+    assert listed.status_code == 200
+    assert listed.json()["items"][0]["key_prefix"] == key_data["key_prefix"]
+    assert "api_key" not in listed.json()["items"][0]
+
+    revoked = client.delete(
+        f"/api/v1/integrations/gateway-keys/{key_data['id']}",
+        headers=owner_headers,
+    )
+    assert revoked.status_code == 204
+    after_revoke = client.post("/api/v1/telemetry/ingest", headers=gateway_headers, json={
+        **event, "event_id": f"after-revoke-{suffix}"
+    })
+    assert after_revoke.status_code == 401
+
+
+def test_gateway_key_creation_is_owner_admin_only(monkeypatch):
+    import uuid
+
+    monkeypatch.setenv("FORGESIGHT_JWT_SECRET", "ci-gateway-role-test-secret-with-at-least-32-chars")
+    suffix = uuid.uuid4().hex[:10]
+    owner = client.post("/api/v1/auth/register", json={
+        "full_name": "Read Only Owner",
+        "email": f"readonly-owner-{suffix}@example.com",
+        "organization_name": f"Read Only Plant {suffix}",
+        "password": "Secure-Readonly-Password-123!",
+    })
+    assert owner.status_code == 201
+    owner_headers = {"Authorization": f"Bearer {owner.json()['access_token']}"}
+
+    viewer = client.post("/api/v1/auth/register", json={
+        "full_name": "Second Account",
+        "email": f"second-account-{suffix}@example.com",
+        "organization_name": f"Second Plant {suffix}",
+        "password": "Secure-Second-Password-123!",
+    })
+    assert viewer.status_code == 201
+    add = client.post("/api/v1/organization/members", headers=owner_headers, json={
+        "email": f"second-account-{suffix}@example.com",
+        "role": "viewer",
+    })
+    assert add.status_code == 201
+    viewer_login = client.post("/api/v1/auth/login", json={
+        "email": f"second-account-{suffix}@example.com",
+        "password": "Secure-Second-Password-123!",
+        "organization_id": owner.json()["organization"]["id"],
+    })
+    assert viewer_login.status_code == 200
+    viewer_headers = {"Authorization": f"Bearer {viewer_login.json()['access_token']}"}
+    denied = client.post("/api/v1/integrations/gateway-keys", headers=viewer_headers, json={
+        "name": "Not allowed"
+    })
+    assert denied.status_code == 403
+
+
+def test_cors_allows_gateway_telemetry_key_header():
+    headers = {
+        "Origin": "http://localhost:5173",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "x-forgesight-key,content-type",
+    }
+    response = client.options("/api/v1/telemetry/ingest", headers=headers)
+    assert response.status_code == 200
+    allowed = response.headers.get("access-control-allow-headers", "").lower()
+    assert "x-forgesight-key" in allowed

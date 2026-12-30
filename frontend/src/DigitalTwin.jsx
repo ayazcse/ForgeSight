@@ -105,15 +105,34 @@ function RobotArm() {
   </group>
 }
 function Conveyor({running,speed,defective}) {
-  const rollers=useRef(), parts=useRef()
-  const products=[{id:'P-1042',reject:false,x:-6.0},{id:'P-1043',reject:true,x:-3.4},{id:'P-1044',reject:false,x:-.8},{id:'P-1045',reject:true,x:1.8}]
+  const rollers=useRef(), parts=useRef(), tagRefs=useRef([]), markerRefs=useRef([])
+  const products=[
+    {id:'P-1042',reject:false,x:-6.0},
+    {id:'P-1043',reject:true,x:-4.1},
+    {id:'P-1044',reject:false,x:-2.2},
+    {id:'P-1045',reject:true,x:-.3}
+  ]
   useFrame((_,delta)=>{
     if(running&&rollers.current)rollers.current.children.forEach(r=>{r.rotation.x+=delta*speed*2.5})
-    if(running&&parts.current)parts.current.children.forEach((p,i)=>{
-      p.position.x+=delta*speed*.24
-      const routeToReject=defective&&products[i].reject&&p.position.x>2.35
-      p.position.z=THREE.MathUtils.damp(p.position.z,routeToReject?2.55:0,3.2,delta)
-      if(p.position.x>7.25){p.position.x=-7.15;p.position.z=0}
+    if(parts.current)parts.current.children.forEach((p,i)=>{
+      if(running) p.position.x+=delta*speed*.24
+      if(p.position.x>7.25){
+        p.position.x=-7.15
+        p.position.z=0
+      }
+      const inspected=p.position.x>2.35
+      const scanning=p.position.x>1.05&&!inspected
+      const rejected=inspected&&defective&&products[i].reject
+      p.position.z=THREE.MathUtils.damp(p.position.z,rejected?2.55:0,3.2,delta)
+      const tag=tagRefs.current[i]
+      if(tag){
+        const status=rejected?'REJECT':inspected?'PASS':scanning?'SCANNING':'QUEUED'
+        tag.className='twin-part-label '+status.toLowerCase()
+        const badge=tag.querySelector('b')
+        if(badge&&badge.textContent!==status)badge.textContent=status
+      }
+      const marker=markerRefs.current[i]
+      if(marker)marker.visible=rejected
     })
   })
   return <group>
@@ -122,12 +141,12 @@ function Conveyor({running,speed,defective}) {
     <group ref={rollers}>{Array.from({length:50},(_,i)=><mesh key={i} position={[-7.2+i*.294,.45,0]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.09,.09,1.38,16]}/><meshStandardMaterial color="#93a4b2" metalness={.9} roughness={.2}/></mesh>)}</group>
     {[-.76,.76].map(z=><Box key={z} position={[0,.55,z]} size={[14.95,.18,.09]} color="#9baab6"/>)}
     {Array.from({length:13},(_,i)=><group key={i} position={[-6.9+i*1.15,-.05,0]}><Box position={[0,0,-.58]} size={[.12,.72,.12]} color="#536b7d"/><Box position={[0,0,.58]} size={[.12,.72,.12]} color="#536b7d"/><Box position={[0,-.34,0]} size={[.18,.08,1.35]} color="#263b4d"/></group>)}
-    <group ref={parts}>{products.map(product=><group key={product.id} position={[product.x,.62,0]}>
-      <Box position={[0,.12,0]} size={[.62,.26,.55]} color={defective&&product.reject?'#b65b62':'#b8c7d2'} metalness={.88} roughness={.2}/>
+    <group ref={parts}>{products.map((product,index)=><group key={product.id} position={[product.x,.62,0]}>
+      <Box position={[0,.12,0]} size={[.62,.26,.55]} color="#b8c7d2" metalness={.88} roughness={.2}/>
       <Box position={[0,.26,.02]} size={[.34,.035,.32]} color="#dbe4eb" metalness={.9}/>
-      {defective&&product.reject&&<mesh position={[0,.43,0]}><sphereGeometry args={[.065,12,12]}/><meshBasicMaterial color="#ff4d63"/></mesh>}
+      <mesh ref={node=>markerRefs.current[index]=node} position={[0,.43,0]} visible={false}><sphereGeometry args={[.065,12,12]}/><meshBasicMaterial color="#ff4d63"/></mesh>
       <Html position={[0,.62,0]} center distanceFactor={7} style={{pointerEvents:'none'}}>
-        <div className={'twin-part-label '+(defective&&product.reject?'reject':'pass')}>{product.id}<b>{defective&&product.reject?'REJECT':'PASS'}</b></div>
+        <div ref={node=>tagRefs.current[index]=node} className="twin-part-label queued">{product.id}<b>QUEUED</b></div>
       </Html>
     </group>)}</group>
     <Box position={[5.0,.5,2.45]} size={[4.7,.035,.07]} color="#e6a84b" metalness={.2}/>
@@ -163,10 +182,6 @@ function Scene({running,speed,defective,fault,onSelect,selected}) {
     <Conveyor running={running} speed={speed} defective={defective}/>
     <SafetyFence side={-1}/><SafetyFence side={1}/>
     {machines.map(m=><Machine key={m.id} item={m} onSelect={onSelect} active={selected?.id===m.id} fault={fault}/>)}
-    <Box position={[-5.55,.12,0]} size={[.7,.16,2.4]} color="#253b4f"/>
-    <Box position={[-5.25,.8,0]} size={[.62,1.5,.72]} color="#aebcc8"/>
-    <Box position={[-5.25,1.05,.38]} size={[.38,.55,.035]} color="#0b1c2a" metalness={.2}/>
-    <mesh position={[-5.25,1.05,.405]}><boxGeometry args={[.22,.22,.015]}/><meshBasicMaterial color="#2bd8d4"/></mesh>
     <ContactShadows position={[0,-.31,0]} opacity={.48} scale={19} blur={2.8}/>
     <Environment preset="warehouse"/>
   </>
