@@ -65,3 +65,78 @@
 .twin-part-label.scanning b{color:#73dff0;background:#123344;border:1px solid #27728a;box-shadow:0 0 10px #39c8e522}
 .twin-part-label.pass b{color:#54e0b2;background:#10382f;border:1px solid #277e68}
 .twin-part-label.reject b{color:#ff9298;background:#411f2b;border:1px solid #8a3e4a}
+
+
+/* Selected machine telemetry inside the scene companion panel. */
+.health-panel-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.health-selected-asset{border:1px solid #26445a;border-radius:7px;background:linear-gradient(145deg,#12283a,#0d1c2b);padding:11px;margin:11px 0}
+.health-selected-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.health-selected-heading small{font:7px 'DM Mono';letter-spacing:.7px;color:#7793a9}
+.health-selected-heading b{font:700 9px 'DM Mono';color:#61d7cb}
+.health-selected-asset h3{margin:6px 0 10px;font:700 11px Manrope;color:#e7f0f8;line-height:1.35}
+.health-selected-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.health-selected-grid>div{min-width:0;border:1px solid #20394e;border-radius:5px;background:#0b1b2a;padding:7px}
+.health-selected-grid span{display:flex;align-items:center;gap:4px;font:6px 'DM Mono';color:#7f9ab0;white-space:nowrap}
+.health-selected-grid span svg{flex:none;color:#4fcabd}
+.health-selected-grid b{display:block;margin-top:5px;font:700 10px 'DM Mono';color:#e1edf6;white-space:nowrap}
+.health-touch-hint{display:block;margin-top:9px;color:#7591a6;font:7px 'DM Mono';line-height:1.5}
+.health-status{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;border-bottom:1px solid #1b3041;background:transparent;color:#b2c2d0;padding:9px 6px;text-align:left;cursor:pointer}
+.health-status>span{display:flex;align-items:center;gap:7px;font-size:8px}
+.health-status>span i{width:7px;height:7px;border-radius:50%;flex:none}
+.health-status em{font:8px 'DM Mono';font-style:normal;color:#8da5b8}
+.health-status.selected{background:#12313a;border:1px solid #286b69;border-radius:5px}
+.health-status:focus-visible,.twin-overlay button:focus-visible,.process-guide-steps button:focus-visible{outline:2px solid #4dd8cb;outline-offset:2px}
+.fullscreen-control{border-color:#2b8b83!important;color:#8af0e0!important;background:#0d3539!important}
+.twin-scene-layout:fullscreen,.twin-scene-layout.is-fullscreen{
+  position:fixed;inset:0;z-index:1000;
+  display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;
+  width:100%;height:100dvh;max-height:100dvh;min-height:0;overflow:hidden;
+  padding:16px;background:#071321;border:0;border-radius:0;
+}
+.twin-scene-layout:fullscreen .twin-stage,.twin-scene-layout.is-fullscreen .twin-stage{
+  height:calc(100dvh - 32px);min-height:0;max-height:none;border-radius:8px
+}
+.twin-scene-layout:fullscreen .twin-health-panel,.twin-scene-layout.is-fullscreen .twin-health-panel{
+  height:calc(100dvh - 32px);min-height:0;max-height:none;overflow-y:auto
+}
+.twin-scene-layout:fullscreen .twin-health-panel .health-spark,.twin-scene-layout.is-fullscreen .twin-health-panel .health-spark{display:block}
+.twin-scene-layout:fullscreen .twin-brand-plaque,.twin-scene-layout.is-fullscreen .twin-brand-plaque{display:flex}
+.twin-stage canvas{touch-action:none}
+@media(max-width:1120px){
+ .twin-scene-layout:fullscreen,.twin-scene-layout.is-fullscreen{grid-template-columns:minmax(0,1fr) 260px}
+}
+@media(max-width:820px){
+ .twin-scene-layout:fullscreen,.twin-scene-layout.is-fullscreen{
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(55dvh,1fr) minmax(0,42dvh);
+  gap:10px;padding:10px;overflow-y:auto;overflow-x:hidden
+ }
+ .twin-scene-layout:fullscreen .twin-stage,.twin-scene-layout.is-fullscreen .twin-stage{height:58dvh;min-height:300px}
+ .twin-scene-layout:fullscreen .twin-health-panel,.twin-scene-layout.is-fullscreen .twin-health-panel{
+  height:auto;max-height:40dvh;overflow-y:auto;padding:11px
+ }
+ .twin-scene-layout:fullscreen .twin-health-panel .health-spark,.twin-scene-layout.is-fullscreen .twin-health-panel .health-spark{display:none}
+ .twin-scene-layout:fullscreen .health-selected-grid,.twin-scene-layout.is-fullscreen .health-selected-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .twin-stage{height:clamp(360px,58svh,500px)}
+ .twin-stage-top{left:11px;right:11px;top:10px;font-size:7px}
+ .twin-overlay-left{left:10px;top:42px;max-width:calc(100% - 84px);gap:4px}
+ .overlay-chip{font-size:7px;padding:6px}
+ .twin-overlay-right{right:9px;top:43px;gap:4px}
+ .twin-overlay-right button{min-width:32px;min-height:32px;padding:7px}
+ .twin-overlay-bottom{left:8px;right:8px;bottom:8px;display:flex;justify-content:center;flex-wrap:wrap;gap:5px;padding:6px}
+ .twin-overlay-bottom button{min-height:32px;padding:6px 7px;font-size:7px}
+ .twin-overlay-bottom label{padding:0 2px}
+ .twin-overlay-bottom select{font-size:8px}
+ .twin-health-panel{display:block;padding:11px}
+ .health-selected-grid{grid-template-columns:1fr 1fr}
+ .health-status{min-height:34px}
+ .twin-scene-layout:fullscreen,.twin-scene-layout.is-fullscreen{
+  grid-template-rows:minmax(54dvh,1fr) minmax(0,42dvh);gap:7px;padding:7px
+ }
+ .twin-scene-layout:fullscreen .twin-stage,.twin-scene-layout.is-fullscreen .twin-stage{height:56dvh;min-height:260px}
+ .twin-scene-layout:fullscreen .twin-health-panel,.twin-scene-layout.is-fullscreen .twin-health-panel{max-height:42dvh;padding:9px}
+ .twin-scene-layout:fullscreen .health-selected-grid,.twin-scene-layout.is-fullscreen .health-selected-grid{grid-template-columns:1fr 1fr}
+ .twin-scene-layout:fullscreen .health-selected-asset,.twin-scene-layout.is-fullscreen .health-selected-asset{padding:8px;margin:7px 0}
+ .twin-scene-layout:fullscreen .twin-brand-plaque,.twin-scene-layout.is-fullscreen .twin-brand-plaque{display:none}
+}

@@ -79,13 +79,14 @@ function downloadReport(stats, events) {
 function getServiceRows(readiness, health) {
   const modelReady = readiness?.model?.inference_enabled === true
   const databaseReady = readiness?.persistence?.configured === true
+  const databaseDurable = readiness?.persistence?.durable === true
   const accessReady = readiness?.identity_access?.configured === true
   const hardwareReady = readiness?.hardware?.connected === true
   return [
     { name: 'Vision model', status: modelReady ? 'Enabled' : 'Not configured', detail: 'Image classifier', tone: modelReady ? 'ok' : 'warning' },
     { name: 'Production API', status: health === 'online' ? 'Connected' : 'Unavailable', detail: 'Backend', tone: health === 'online' ? 'ok' : 'warning' },
-    { name: 'Database', status: databaseReady ? 'Configured' : 'Not integrated', detail: 'Persistence', tone: databaseReady ? 'ok' : 'warning' },
-    { name: 'Identity & roles', status: accessReady ? 'Configured' : 'Not integrated', detail: 'Access control', tone: accessReady ? 'ok' : 'warning' },
+    { name: 'Database', status: databaseDurable ? 'Durable PostgreSQL' : databaseReady ? 'SQLite demo · ephemeral' : 'Not connected', detail: 'Persistence', tone: databaseDurable ? 'ok' : 'warning' },
+    { name: 'Identity & roles', status: accessReady ? (databaseDurable ? 'Configured' : 'Demo storage only') : 'Not configured', detail: 'Access control', tone: accessReady && databaseDurable ? 'ok' : 'warning' },
     { name: 'Machine I/O', status: hardwareReady ? 'Connected' : 'Not connected', detail: 'PLC / OPC UA / MQTT', tone: hardwareReady ? 'ok' : 'muted' },
     { name: 'Event stream', status: 'Simulated', detail: 'Demo data', tone: 'muted' }
   ]
@@ -123,7 +124,7 @@ export default function App() {
       <nav><a className="active"><LayoutDashboard size={17}/> Overview</a><a><Boxes size={17}/> Production line</a><a><ShieldCheck size={17}/> Quality inspection <em>21</em></a><a><Activity size={17}/> Analytics</a></nav>
       <div className="nav-caption system-caption">SYSTEM</div>
       <nav><a><Radio size={17}/> Event stream</a><a><Settings2 size={17}/> Configuration</a></nav>
-      <div className="sidebar-bottom"><div className="operator"><div className="operator-avatar">FS</div><div><b>ForgeSight Demo</b><small>Plant operator</small></div><span>•••</span></div><div className="build-tag">PLATFORM BUILD <b>0.1.0</b></div></div>
+      <div className="sidebar-bottom"><div className="operator"><div className="operator-avatar">FS</div><div><b>ForgeSight Demo</b><small>Plant operator</small></div><span>•••</span></div><div className="build-tag">PLATFORM BUILD <b>0.6.0</b></div></div>
     </aside>
     <section className="main-area">
       <header className="topbar"><div className="breadcrumb">Operations <span>/</span> <b>Overview</b></div><div className="top-actions"><div className={'connection '+health}><Wifi size={14}/>{health==='online'?'API CONNECTED':health==='demo'?'DEMO DATA':'CONNECTING'}</div><span className="top-date">SHIFT A · SIMULATION</span><AuthPanel accessToken={accessToken} onAuthenticated={token=>{sessionStorage.setItem('forgesight_access_token',token);setAccessToken(token)}} onSignOut={()=>{sessionStorage.removeItem('forgesight_access_token');setAccessToken('')}}/></div></header>
@@ -135,7 +136,7 @@ export default function App() {
           <Metric label="DEFECTS DETECTED" value={stats.defects} unit=" cases" trend="↓ 12.5%" icon={AlertTriangle} tone="amber"/>
           <Metric label="LINE AVAILABILITY" value={stats.uptime} unit="%" trend="↑ 0.8%" icon={Gauge}/>
         </div>
-        <DigitalTwin/>
+        <DigitalTwin accessToken={accessToken}/>
         <InspectionWorkspace accessToken={accessToken}/>
         <GovernanceWorkspace accessToken={accessToken}/>
         <div className="bottom-grid">
@@ -152,7 +153,7 @@ export default function App() {
               </div>
             })}
           </section>
-          <section className="panel health-panel"><div className="panel-heading"><div><h3>System health</h3><p>Core service status</p></div><span className="health-check"><ShieldCheck size={16}/> NOMINAL</span></div>
+          <section className="panel health-panel"><div className="panel-heading"><div><h3>System health</h3><p>Core service status</p></div><span className="health-check"><ShieldCheck size={16}/> INTEGRATION STATUS</span></div>
             {getServiceRows(readiness,health).map(item=><div className="service-row" key={item.name}><span className={item.tone==='warning'?'service-dot service-dot-warning':'service-dot'}/><b>{item.name}</b><span>{item.detail}</span><small className={'service-'+item.tone}>{item.status}</small></div>)}
             <div className="health-note"><span className="live-dot"/>{health==='online'?'API reachable · line and inspection values remain simulated':'API unavailable · showing fallback demo values'}</div>
           </section>

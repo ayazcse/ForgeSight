@@ -29,7 +29,8 @@ The API exposes `GET /api/v1/readiness`. It reports the configured state of the 
 | Image upload validation | Implemented |
 | Trained image classifier | Optional; requires a supplied checkpoint |
 | Human-reviewed model output | Implemented when a compatible model is configured |
-| Tenant-scoped inspection / audit records | Implemented with SQLAlchemy |\n| Database persistence / retention | SQLite demo by default; configure managed PostgreSQL for durable deployments |
+| Tenant-scoped inspection / audit records | Implemented with SQLAlchemy |
+| Database persistence / retention | SQLite demo by default; configure managed PostgreSQL for durable deployments |
 | Authentication / role-based access | Organization registration, JWT access tokens, Argon2 password hashes and five RBAC roles; requires secret configuration |
 | PLC / OPC UA / MQTT integration | Not connected |
 | Closed-loop machine control | Disabled |
@@ -127,7 +128,7 @@ The backend exposes an authenticated, tenant-scoped HTTP ingestion endpoint for 
 4. An authenticated organization user can read latest sensor values from `GET /api/v1/telemetry/latest`.
 5. Revoke a credential through `DELETE /api/v1/integrations/gateway-keys/{credential_id}`.
 
-Supported sensor metrics and expected units: `temperature_c` (°C), `vibration_mm_s` (mm/s), `current_a` (A), `pressure_bar` (bar), `cycle_time_ms` (ms) and `spindle_rpm` (rpm). Readings are range-checked, require a known machine ID, include a source identifier and timezone-aware event timestamp, and use an organization-scoped event ID for idempotency.
+Supported sensor metrics and expected units: `temperature_c` (°C), `vibration_mm_s` (mm/s), `current_a` (A), `pressure_bar` (bar), `cycle_time_ms` (ms) and `spindle_rpm` (rpm), `motor_load_pct` (%) and `operating_hours` (h). Readings are range-checked, require a known machine ID, include a source identifier and timezone-aware event timestamp, and use an organization-scoped event ID for idempotency.
 
 Example ingestion request:
 
@@ -164,6 +165,13 @@ The endpoint stores readings but does not directly control machines or automatic
 
 Set `CORS_ALLOWED_ORIGINS` to a comma-separated allowlist when deploying under a different frontend origin. The default allowlist contains the local Vite origin and the current ForgeSight Render dashboard domain.
 
+
+
+## Responsive 3D experience
+
+The 3D scene adapts to desktop, tablet and mobile layouts. In the viewport, select a machine by clicking/tapping its model or its station row. The companion panel shows that machine's temperature, vibration, motor load and operating hours. When a signed-in organization's gateway has supplied those values, the panel uses its latest received sensor samples; otherwise it labels fallback readings as simulated.
+
+Use the expand icon at the top-right of the 3D viewport for native fullscreen. Escape exits fullscreen on supported browsers; browsers without the Fullscreen API use an immersive fixed-viewport fallback. Touch orbit/zoom controls remain available on mobile.
 
 ## Organization accounts, RBAC and records
 
