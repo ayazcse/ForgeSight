@@ -109,11 +109,11 @@ function Conveyor({running,speed}) {
   return <group>
     <Box position={[0,.27,0]} size={[10.6,.3,1.58]} color="#33495c"/>
     <Box position={[0,.44,0]} size={[10.35,.08,1.32]} color="#121e2a" metalness={.75}/>
-    <group ref={rollers}>{Array.from({length:34},(_,i)=><mesh key={i} position={[-5.0+i*.3,.45,0]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.09,.09,1.38,16]}/><meshStandardMaterial color="#93a4b2" metalness:.9 roughness:.22}/></mesh>)}</group>
+    <group ref={rollers}>{Array.from({length:34},(_,i)=><mesh key={i} position={[-5.0+i*.3,.45,0]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.09,.09,1.38,16]}/><meshStandardMaterial color="#93a4b2" metalness:.9 roughness={.2}2}/></mesh>)}</group>
     {[-.76,.76].map(z=><Box key={z} position={[0,.55,z]} size={[10.5,.18,.09]} color="#9baab6"/>)}
     {Array.from({length:9},(_,i)=><group key={i} position={[-4.5+i*1.12,-.05,0]}><Box position={[0,0,-.58]} size={[.12,.72,.12]} color="#536b7d"/><Box position={[0,0,.58]} size={[.12,.72,.12]} color="#536b7d"/><Box position={[0,-.34,0]} size={[.18,.08,1.35]} color="#263b4d"/></group>)}
     <group ref={parts}>{[-3.8,-1.55,.7,2.95].map((x,i)=><group key={i} position={[x,.62,.02]}>
-      <Box position={[0,.12,0]} size={[.62,.26,.55]} color={i===2?'#b65b62':'#b8c7d2'} metalness={.88} roughness:.2/>
+      <Box position={[0,.12,0]} size={[.62,.26,.55]} color={i===2?'#b65b62':'#b8c7d2'} metalness={.88} roughness={.2}/>
       <Box position={[0,.26,.02]} size={[.34,.035,.32]} color="#dbe4eb" metalness={.9}/>
       {i===2&&<mesh position={[0,.43,0]}><sphereGeometry args={[.065,12,12]}/><meshBasicMaterial color="#ff4d63"/></mesh>}
     </group>)}</group>
@@ -126,7 +126,7 @@ function SafetyFence({side}) {
       <Box position={[0,1.38,0]} size={[.96,.045,.045]} color="#e1b64b"/>
       <Box position={[0,.08,0]} size={[.96,.045,.045]} color="#e1b64b"/>
     </group>)}
-    {Array.from({length:10},(_,i)=><Box key={i} position={[-4.32+i*.96,.72,0]} size={[.88,1.12,.018]} color="#244457" metalness:.2 roughness:.55/>)}
+    {Array.from({length:10},(_,i)=><Box key={i} position={[-4.32+i*.96,.72,0]} size={[.88,1.12,.018]} color="#244457" metalness={.2} roughness={.55}/>)}
   </group>
 }
 function Scene({running,speed,defective,fault,onSelect,selected}) {
@@ -136,19 +136,19 @@ function Scene({running,speed,defective,fault,onSelect,selected}) {
     <directionalLight position={[2,10,7]} intensity={2.6} castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048}/>
     <pointLight position={[-4,4,-3]} color="#13c6c4" intensity={22} distance={12}/>
     <pointLight position={[4,3,3]} color="#1688b8" intensity={12} distance={10}/>
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.34,0]} receiveShadow><planeGeometry args={[20,12]}/><meshStandardMaterial color="#101d2b" roughness:.92/></mesh>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-.34,0]} receiveShadow><planeGeometry args={[20,12]}/><meshStandardMaterial color="#101d2b" roughness={.92}/></mesh>
     <gridHelper args={[20,40,'#28465d','#172b40']} position={[0,-.325,0]}/>
     <Box position={[0,-.17,0]} size={[12,.12,4.9]} color="#172d40"/>
-    <Box position={[0,-.095,2.32]} size={[11.8,.035,.055]} color="#25c9d2" metalness:.25/>
-    <Box position={[0,-.095,-2.32]} size={[11.8,.035,.055]} color="#25c9d2" metalness:.25/>
+    <Box position={[0,-.095,2.32]} size={[11.8,.035,.055]} color="#25c9d2" metalness={.2}5/>
+    <Box position={[0,-.095,-2.32]} size={[11.8,.035,.055]} color="#25c9d2" metalness={.2}5/>
     <Conveyor running={running} speed={speed}/>
     <SafetyFence side={-1}/><SafetyFence side={1}/>
     {machines.map(m=><Machine key={m.id} item={m} onSelect={onSelect} active={selected?.id===m.id} fault={fault}/>)}
-    <Box position={[5.55,.02,0]} size={[.78,.16,2.6]} color="#147d68" metalness:.35/>
-    <Box position={[5.55,.12,2.05]} size={[.82,.22,1.35]} color="#a93645" metalness:.25/>
+    <Box position={[5.55,.02,0]} size={[.78,.16,2.6]} color="#147d68" metalness={.35}/>
+    <Box position={[5.55,.12,2.05]} size={[.82,.22,1.35]} color="#a93645" metalness={.2}5/>
     <Box position={[-5.55,.12,0]} size={[.7,.16,2.4]} color="#253b4f"/>
     <Box position={[-5.25,.8,0]} size={[.62,1.5,.72]} color="#aebcc8"/>
-    <Box position={[-5.25,1.05,.38]} size={[.38,.55,.035]} color="#0b1c2a" metalness:.2/>
+    <Box position={[-5.25,1.05,.38]} size={[.38,.55,.035]} color="#0b1c2a" metalness={.2}/>
     <mesh position={[-5.25,1.05,.405]}><boxGeometry args={[.22,.22,.015]}/><meshBasicMaterial color="#2bd8d4"/></mesh>
     <ContactShadows position={[0,-.31,0]} opacity={.48} scale={19} blur={2.8}/>
     <Environment preset="warehouse"/>
