@@ -163,8 +163,6 @@ function Scene({running,speed,defective,fault,onSelect,selected}) {
     <Conveyor running={running} speed={speed} defective={defective}/>
     <SafetyFence side={-1}/><SafetyFence side={1}/>
     {machines.map(m=><Machine key={m.id} item={m} onSelect={onSelect} active={selected?.id===m.id} fault={fault}/>)}
-    <Box position={[5.55,.02,0]} size={[.78,.16,2.6]} color="#147d68" metalness={.35}/>
-    <Box position={[5.55,.12,2.05]} size={[.82,.22,1.35]} color="#a93645" metalness={0.25}/>
     <Box position={[-5.55,.12,0]} size={[.7,.16,2.4]} color="#253b4f"/>
     <Box position={[-5.25,.8,0]} size={[.62,1.5,.72]} color="#aebcc8"/>
     <Box position={[-5.25,1.05,.38]} size={[.38,.55,.035]} color="#0b1c2a" metalness={.2}/>
