@@ -23,8 +23,6 @@ function Part({position,defective=false,rotation=0}) {
   </group>
 }
 function FactoryScene() {
-  const [tick,setTick]=useState(0)
-  useFrame((_,delta)=>setTick(t=>(t+delta*.12)%1))
   return <group>
     <ambientLight intensity={1.1}/><directionalLight position={[3,6,4]} intensity={2.4} castShadow/>
     <pointLight position={[-3,3,-2]} color="#2dd4bf" intensity={18} distance={8}/>
