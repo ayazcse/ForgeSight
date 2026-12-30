@@ -51,7 +51,9 @@ def test_readiness_marks_unintegrated_enterprise_services_honestly():
     assert response.status_code == 200
     payload = response.json()
     assert payload["commercial_readiness"] == "not_ready"
-    assert payload["persistence"]["configured"] is False
+    assert payload["persistence"]["configured"] is True
+    assert payload["persistence"]["durable"] is False
+    assert payload["persistence"]["dialect"] == "sqlite"
     assert payload["identity_access"]["configured"] is False
     assert payload["hardware"]["connected"] is False
     assert payload["production_control_enabled"] is False
