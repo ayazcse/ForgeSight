@@ -121,14 +121,14 @@ export default function App() {
       <div className="brand"><div className="brand-mark"><Factory size={21}/></div><div><b>FORGE<span>SIGHT</span></b><small>INDUSTRIAL INTELLIGENCE</small></div></div>
       <div className="plant-select"><span className="plant-pulse"/><div><small>ACTIVE FACILITY</small><b>Plant 01 · Automotive</b></div><span className="chevron">⌄</span></div>
       <div className="nav-caption">WORKSPACE</div>
-      <nav><a className="active"><LayoutDashboard size={17}/> Overview</a><a><Boxes size={17}/> Production line</a><a><ShieldCheck size={17}/> Quality inspection <em>21</em></a><a><Activity size={17}/> Analytics</a></nav>
+      <nav><a className="active" href="#overview"><LayoutDashboard size={17}/> Overview</a><a href="#production-line"><Boxes size={17}/> Production line</a><a href="#quality-inspection"><ShieldCheck size={17}/> Quality inspection <em>21</em></a><a href="#analytics"><Activity size={17}/> Analytics</a></nav>
       <div className="nav-caption system-caption">SYSTEM</div>
-      <nav><a><Radio size={17}/> Event stream</a><a><Settings2 size={17}/> Configuration</a></nav>
+      <nav><a href="#event-stream"><Radio size={17}/> Event stream</a><a href="#configuration"><Settings2 size={17}/> Configuration</a></nav>
       <div className="sidebar-bottom"><div className="operator"><div className="operator-avatar">FS</div><div><b>ForgeSight Demo</b><small>Plant operator</small></div><span>•••</span></div><div className="build-tag">PLATFORM BUILD <b>0.6.0</b></div></div>
     </aside>
     <section className="main-area">
       <header className="topbar"><div className="breadcrumb">Operations <span>/</span> <b>Overview</b></div><div className="top-actions"><div className={'connection '+health}><Wifi size={14}/>{health==='online'?'API CONNECTED':health==='demo'?'DEMO DATA':'CONNECTING'}</div><span className="top-date">SHIFT A · SIMULATION</span><AuthPanel accessToken={accessToken} onAuthenticated={token=>{sessionStorage.setItem('forgesight_access_token',token);setAccessToken(token)}} onSignOut={()=>{sessionStorage.removeItem('forgesight_access_token');setAccessToken('')}}/></div></header>
-      <div className="content">
+      <div className="content" id="overview">
         <div className="page-heading"><div><div className="eyebrow">FACTORY PERFORMANCE <span>•</span> SIMULATION DATA</div><h1>Production overview</h1><p>Demonstration metrics from a simulated press line. Connect validated plant data before operational use.</p></div><button className="outline-btn" onClick={() => downloadReport(stats, events)}><ArrowUpRight size={15}/> Export CSV</button></div>
         <div className="metric-grid">
           <Metric label="UNITS PRODUCED" value={stats.production.toLocaleString()} unit=" pcs" trend="↑ 8.2%" icon={Boxes}/>
@@ -136,11 +136,11 @@ export default function App() {
           <Metric label="DEFECTS DETECTED" value={stats.defects} unit=" cases" trend="↓ 12.5%" icon={AlertTriangle} tone="amber"/>
           <Metric label="LINE AVAILABILITY" value={stats.uptime} unit="%" trend="↑ 0.8%" icon={Gauge}/>
         </div>
-        <DigitalTwin accessToken={accessToken}/>
-        <InspectionWorkspace accessToken={accessToken}/>
-        <GovernanceWorkspace accessToken={accessToken}/>
-        <div className="bottom-grid">
-          <section className="panel"><div className="panel-heading"><div><h3>Inspection activity</h3><p>Latest quality events</p></div><button className="text-btn">View all <ArrowUpRight size={13}/></button></div>
+        <div id="production-line" style={{scrollMarginTop: 88}}><DigitalTwin accessToken={accessToken}/></div>
+        <div id="quality-inspection" style={{scrollMarginTop: 88}}><InspectionWorkspace accessToken={accessToken}/></div>
+        <div id="configuration" style={{scrollMarginTop: 88}}><GovernanceWorkspace accessToken={accessToken}/></div>
+        <div className="bottom-grid" id="analytics" style={{scrollMarginTop: 88}}>
+          <section className="panel" id="event-stream" style={{scrollMarginTop: 88}}><div className="panel-heading"><div><h3>Inspection activity</h3><p>Latest quality events</p></div><button className="text-btn">View all <ArrowUpRight size={13}/></button></div>
             {events.map(event=>{
               const isPass=event.status==='accepted'
               const label=event.type==='pass'?'Inspection passed':event.type.replaceAll('_',' ').replace(/\b\w/g,char=>char.toUpperCase())+' detected'
