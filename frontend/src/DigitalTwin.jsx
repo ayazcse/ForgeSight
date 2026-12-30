@@ -23,7 +23,7 @@ function Box({ position, size, color = '#71879a', metalness = .65, roughness = .
 function Bolt({ position, color = '#d7e2ea' }) {
   return <mesh position={position} castShadow><cylinderGeometry args={[.035,.035,.018,12]}/><meshStandardMaterial color={color} metalness={.9} roughness={.2}/></mesh>
 }
-function Machine({ item, onSelect, active, fault, speed }) {
+function Machine({ item, onSelect, active, fault, speed, running }) {
   const pulse = useRef()
   useFrame(({ clock }) => { if (pulse.current) pulse.current.material.emissiveIntensity = .45 + Math.sin(clock.elapsedTime * 3) * .22 })
   const color = fault && item.id === 'CV-03' ? '#ef686d' : statusColor[item.state]
@@ -55,7 +55,7 @@ function Machine({ item, onSelect, active, fault, speed }) {
     {robot && <>
       <mesh position={[0,.34,0]} castShadow><cylinderGeometry args={[.5,.56,.35,32]}/><meshStandardMaterial color="#e3a33f" metalness={.75} roughness={.25}/></mesh>
       <Box position={[0,.58,0]} size={[.82,.12,.82]} color="#26394b"/>
-      <Box position={[1.15,.18,.68]} size={[.82,.12,.72]} color="#33495c"/><Box position={[1.15,.25,.68]} size={[.72,.025,.62]} color="#d5a047"/><RobotArm speed={speed}/>
+      <Box position={[1.15,.18,.68]} size={[.82,.12,.72]} color="#33495c"/><Box position={[1.15,.25,.68]} size={[.72,.025,.62]} color="#d5a047"/><RobotArm speed={speed} running={running}/>
       <Box position={[0,1.75,0]} size={[1.15,.22,1.05]} color="#60778a"/>
       <Box position={[0,1.89,0]} size={[.8,.08,.75]} color="#d5a047"/>
       <Box position={[0,1.04,.52]} size={[.52,.36,.04]} color="#101d2a" metalness={.2}/>
@@ -94,7 +94,8 @@ function Machine({ item, onSelect, active, fault, speed }) {
     <Html position={[0,2.98,0]} center distanceFactor={9} style={{pointerEvents:'none'}}><div className="twin-machine-tag"><i style={{background:color}}/>{item.id}<small>{item.short}</small></div></Html>
   </group>
 }
-function RobotArm({speed=1}) {
+function RobotArm({speed=1,running=true}) {
+  const elapsed=useRef(0)
   const upperLink=useRef(), lowerLink=useRef(), elbowJoint=useRef(), wrist=useRef(), gripper=useRef(), payload=useRef(), placedBox=useRef()
   const start = useMemo(()=>new THREE.Vector3(0,1.18,0),[])
   const elbow = useMemo(()=>new THREE.Vector3(),[])
@@ -107,8 +108,9 @@ function RobotArm({speed=1}) {
     ref.current.quaternion.setFromUnitVectors(up,direction.clone().normalize())
     ref.current.scale.y=direction.length()
   }
-  useFrame(({clock},delta)=>{
-    const phase=clock.elapsedTime%8
+  useFrame((_,delta)=>{
+    if(running) elapsed.current += delta*speed
+    const phase=elapsed.current%8
     const mix=(a,b,t)=>THREE.MathUtils.lerp(a,b,THREE.MathUtils.clamp(t,0,1))
     let x=-.62,y=1.35,z=.95,grip=0
     if(phase<1){x=-.62;y=1.35;z=.95}
@@ -247,7 +249,7 @@ function Scene({running,speed,defective,fault,onSelect,selected}) {
     <Box position={[0,-.095,-3.55]} size={[16.8,.035,.055]} color="#25c9d2" metalness={0.25}/>
     <Conveyor running={running} speed={speed} defective={defective}/>
     <SafetyFence side={-1}/><SafetyFence side={1}/>
-    {machines.map(m=><Machine key={m.id} item={m} onSelect={onSelect} active={selected?.id===m.id} fault={fault} speed={speed}/>)}
+    {machines.map(m=><Machine key={m.id} item={m} onSelect={onSelect} active={selected?.id===m.id} fault={fault} speed={speed} running={running}/>)}
     <ContactShadows position={[0,-.31,0]} opacity={.48} scale={19} blur={2.8}/>
     <Environment preset="warehouse"/>
   </>
