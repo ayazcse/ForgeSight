@@ -31,7 +31,7 @@ It combines an interactive React Three Fiber digital twin, a React operations wo
 - Sample vehicle catalogue: Astra City Hatchback, Eon Electric Sedan, Terra Urban SUV and Volt X Electric Crossover.
 - Product work orders, sample BOM/specification data, shift operations, downtime records and PDF reports.
 
-See [Customer Demo Walkthrough](docs/CUSTOMER_DEMO.md) and [Commercial Pilot Readiness](docs/PILOT_READINESS.md) before presenting or scoping a customer engagement.
+See [Customer Demo Walkthrough](docs/CUSTOMER_DEMO.md), [Commercial Pilot Readiness](docs/PILOT_READINESS.md) and [Automotive 3D Asset Pipeline](docs/3D_ASSET_PIPELINE.md) before presenting or scoping a customer engagement.
 
 ## Current integration readiness
 
