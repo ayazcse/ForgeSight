@@ -42,6 +42,29 @@ def inspect_image_upload(filename: str, content_type: str, contents: bytes) -> d
     if content_type == "image/webp" and (len(contents) < 12 or contents[8:12] != b"WEBP"):
         raise ValueError("Invalid WebP image signature.")
 
+    # A matching file header is not proof that the upload is a valid image.
+    try:
+        from PIL import Image, UnidentifiedImageError
+        with Image.open(BytesIO(contents)) as source:
+            expected_format = {
+                "image/jpeg": "JPEG",
+                "image/png": "PNG",
+                "image/webp": "WEBP",
+            }[content_type]
+            if source.format != expected_format:
+                raise ValueError("Decoded image format does not match the declared content type.")
+            if source.width < 1 or source.height < 1 or source.width > 4096 or source.height > 4096:
+                raise ValueError("Image dimensions must be between 1 and 4096 pixels.")
+            source.verify()
+        with Image.open(BytesIO(contents)) as decoded:
+            decoded.load()
+    except ImportError as exc:
+        raise RuntimeError("Pillow is required to validate uploaded image contents.") from exc
+    except ValueError:
+        raise
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        raise ValueError("The uploaded file is not a valid, decodable image.") from exc
+
     return {
         "status": "accepted",
         "filename": safe_name,
