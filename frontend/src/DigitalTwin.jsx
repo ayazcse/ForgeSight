@@ -157,6 +157,22 @@ function VehicleBody({ paint = '#c8d5df', ev = false }) {
       <mesh position={[0,0,.096]}><cylinderGeometry args={[.026,.026,.012,16]}/><meshStandardMaterial color="#526b7e" metalness={.9}/></mesh>
     </group>))}
     {[-.29,.29].map(z=><mesh key={z} position={[0,-.035,z]}><boxGeometry args={[.78,.055,.025]}/><meshStandardMaterial color="#647e91" metalness={.8}/></mesh>)}
+    {/* Sculpted hood, tailgate, side doors, mirrors and exterior trim */}
+    <mesh position={[.49,.112,0]}><boxGeometry args={[.32,.018,.54]}/><meshStandardMaterial color={paint} metalness={.82} roughness={.2}/></mesh>
+    <mesh position={[-.57,.112,0]}><boxGeometry args={[.22,.018,.54]}/><meshStandardMaterial color={paint} metalness={.82} roughness={.2}/></mesh>
+    {[-.18,.18].map(x=>[-.322,.322].map(z=><group key={x+':'+z}>
+      <mesh position={[x,.08,z]}><boxGeometry args={[.34,.012,.012]}/><meshStandardMaterial color="#7890a1" metalness={.9}/></mesh>
+      <mesh position={[x+.08,.19,z*1.02]}><boxGeometry args={[.1,.035,.055]}/><meshStandardMaterial color="#d9e2e9" metalness={.92}/></mesh>
+    </group>))}
+    {[-.24,.24].map(z=><group key={z}>
+      <mesh position={[.36,.18,z*1.52]} rotation={[0,0,-.12]}><boxGeometry args={[.12,.07,.13]}/><meshStandardMaterial color={paint} metalness={.8}/></mesh>
+      <mesh position={[.38,.19,z*1.52]}><boxGeometry args={[.08,.04,.012]}/><meshStandardMaterial color={glass} metalness={.6}/></mesh>
+      <mesh position={[.68,-.025,z*1.18]}><boxGeometry args={[.08,.07,.04]}/><meshStandardMaterial color="#26394b" metalness={.85}/></mesh>
+    </group>)}
+    <mesh position={[.744,-.045,0]}><boxGeometry args={[.018,.12,.3]}/><meshStandardMaterial color="#26394b" metalness={.85}/></mesh>
+    <mesh position={[-.744,-.045,0]}><boxGeometry args={[.018,.12,.3]}/><meshStandardMaterial color="#26394b" metalness={.85}/></mesh>
+    {[-.19,.19].map(z=><mesh key={z} position={[.756,-.02,z]}><boxGeometry args={[.012,.045,.09]}/><meshBasicMaterial color="#d8f2ff"/></mesh>)}
+    <mesh position={[0,-.13,0]}><boxGeometry args={[1.12,.08,.48]}/><meshStandardMaterial color="#243747" metalness={.8}/></mesh>
     {ev && <mesh position={[-.08,.12,0]}><boxGeometry args={[.42,.035,.34]}/><meshStandardMaterial color="#3ed6c5" emissive="#0d665f" emissiveIntensity={.35}/></mesh>}
   </group>
 }
