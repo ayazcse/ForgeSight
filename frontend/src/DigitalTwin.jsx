@@ -109,7 +109,7 @@ function Conveyor({running,speed}) {
   return <group>
     <Box position={[0,.27,0]} size={[10.6,.3,1.58]} color="#33495c"/>
     <Box position={[0,.44,0]} size={[10.35,.08,1.32]} color="#121e2a" metalness={.75}/>
-    <group ref={rollers}>{Array.from({length:34},(_,i)=><mesh key={i} position={[-5.0+i*.3,.45,0]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.09,.09,1.38,16]}/><meshStandardMaterial color="#93a4b2" metalness={.9} roughness={.2}}/></mesh>)}</group>
+    <group ref={rollers}>{Array.from({length:34},(_,i)=><mesh key={i} position={[-5.0+i*.3,.45,0]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.09,.09,1.38,16]}/><meshStandardMaterial color="#93a4b2" metalness={.9} roughness={.2}/></mesh>)}</group>
     {[-.76,.76].map(z=><Box key={z} position={[0,.55,z]} size={[10.5,.18,.09]} color="#9baab6"/>)}
     {Array.from({length:9},(_,i)=><group key={i} position={[-4.5+i*1.12,-.05,0]}><Box position={[0,0,-.58]} size={[.12,.72,.12]} color="#536b7d"/><Box position={[0,0,.58]} size={[.12,.72,.12]} color="#536b7d"/><Box position={[0,-.34,0]} size={[.18,.08,1.35]} color="#263b4d"/></group>)}
     <group ref={parts}>{[-3.8,-1.55,.7,2.95].map((x,i)=><group key={i} position={[x,.62,.02]}>
