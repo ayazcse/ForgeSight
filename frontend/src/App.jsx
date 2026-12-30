@@ -1,0 +1,105 @@
+import { useEffect, useRef, useState } from 'react'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { ContactShadows, OrbitControls } from '@react-three/drei'
+import { Activity, AlertTriangle, ArrowUpRight, Boxes, CircleGauge, Factory, Gauge, LayoutDashboard, Radio, Settings2, ShieldCheck, Wifi } from 'lucide-react'
+
+const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+
+function Conveyor() {
+  const slats = useRef()
+  useFrame((_, delta) => { if (slats.current) slats.current.position.z = (slats.current.position.z + delta * .55) % .48 })
+  return <group>
+    <mesh position={[0,-.12,0]}><boxGeometry args={[5.8,.22,2.1]}/><meshStandardMaterial color="#26364a" metalness={.65} roughness={.38}/></mesh>
+    <mesh position={[0,.02,0]}><boxGeometry args={[5.55,.08,1.8]}/><meshStandardMaterial color="#101b29" metalness={.3} roughness={.7}/></mesh>
+    <group ref={slats}>{Array.from({length:24},(_,i)=><mesh key={i} position={[-2.6,-.02,-.95+i*.08]}><boxGeometry args={[5.45,.018,.025]}/><meshStandardMaterial color="#536579" metalness={.65}/></mesh>)}</group>
+    {[-2.55,2.55].map(x=><group key={x} position={[x,-.48,0]}>{[-.82,.82].map(z=><mesh key={z} position={[0,0,z]}><cylinderGeometry args={[.09,.09,.72,20]}/><meshStandardMaterial color="#71849a" metalness={.75}/></mesh>)}</group>)}
+  </group>
+}
+function Part({position,defective=false,rotation=0}) {
+  return <group position={position} rotation={[0,rotation,0]}>
+    <mesh castShadow position={[0,.24,0]}><boxGeometry args={[.78,.42,.72]}/><meshPhysicalMaterial color={defective?'#bd514e':'#9aacc0'} metalness={.82} roughness={.27} clearcoat={.6}/></mesh>
+    <mesh castShadow position={[0,.47,0]}><boxGeometry args={[.54,.08,.48]}/><meshStandardMaterial color="#c8d5e2" metalness={.72} roughness={.22}/></mesh>
+    {defective&&<mesh position={[.18,.49,.365]}><boxGeometry args={[.28,.025,.012]}/><meshBasicMaterial color="#ff4057"/></mesh>}
+  </group>
+}
+function FactoryScene() {
+  const [tick,setTick]=useState(0)
+  useFrame((_,delta)=>setTick(t=>(t+delta*.12)%1))
+  return <group>
+    <ambientLight intensity={1.1}/><directionalLight position={[3,6,4]} intensity={2.4} castShadow/>
+    <pointLight position={[-3,3,-2]} color="#2dd4bf" intensity={18} distance={8}/>
+    <Conveyor/>
+    <Part position={[-1.6,.1,.05]} rotation={.12}/><Part position={[.15,.1,.05]} defective rotation={-.08}/><Part position={[1.9,.1,.05]} rotation={.06}/>
+    <group position={[.15,1.35,-.82]}>
+      <mesh><boxGeometry args={[.16,.9,.16]}/><meshStandardMaterial color="#52657a" metalness={.7}/></mesh>
+      <mesh position={[0,-.48,.16]}><boxGeometry args={[.55,.12,.5]}/><meshStandardMaterial color="#24364b" metalness={.6}/></mesh>
+      <mesh position={[0,-.48,.42]}><cylinderGeometry args={[.13,.13,.08,24]} rotation={[Math.PI/2,0,0]}/><meshBasicMaterial color="#2dd4bf"/></mesh>
+      <pointLight position={[0,-.4,.4]} color="#2dd4bf" intensity={7}/>
+    </group>
+    <gridHelper args={[12,24,'#25354a','#172335']} position={[0,-.25,0]}/>
+  </group>
+}
+function FactoryViewport() {
+  return <div className="viewport">
+    <div className="view-label"><span className="live-dot"/> LIVE DIGITAL TWIN <span className="view-sep">/</span> LINE A · PRESS & INSPECT</div>
+    <div className="view-hint">DRAG TO ROTATE · SCROLL TO ZOOM</div>
+    <Canvas camera={{position:[5,4.2,6.5],fov:38}} shadows dpr={[1,1.7]}>
+      <color attach="background" args={['#0b1421']}/><FactoryScene/>
+      <ContactShadows position={[0,-.25,0]} opacity={.34} scale={12} blur={2.5}/>
+      <OrbitControls enablePan={false} minDistance={4} maxDistance={12} maxPolarAngle={Math.PI/2.05}/>
+    </Canvas>
+    <div className="viewport-legend"><span><i className="legend-ok"/> NORMAL PART</span><span><i className="legend-bad"/> DEFECT FLAGGED</span></div>
+  </div>
+}
+function Metric({label,value,unit,trend,icon:Icon,tone=''}) {
+  return <article className="metric-card"><div className="metric-top"><span>{label}</span><span className={'metric-icon '+tone}><Icon size={16}/></span></div><div className="metric-value">{value}<small>{unit}</small></div><div className="metric-foot"><span className="trend">{trend}</span><span>vs previous shift</span></div></article>
+}
+export default function App() {
+  const [health,setHealth]=useState('connecting')
+  const [overview,setOverview]=useState(null)
+  useEffect(()=>{
+    let active=true
+    fetch(API+'/api/v1/overview').then(r=>{if(!r.ok)throw new Error('API unavailable');return r.json()})
+      .then(data=>{if(active){setOverview(data);setHealth('online')}})
+      .catch(()=>{if(active)setHealth('demo')})
+    return ()=>{active=false}
+  },[])
+  const stats=overview?.metrics||{production:1284,yield:98.4,defects:21,uptime:96.8}
+  return <main className="app-shell">
+    <aside className="sidebar">
+      <div className="brand"><div className="brand-mark"><Factory size={21}/></div><div><b>FORGE<span>SIGHT</span></b><small>INDUSTRIAL INTELLIGENCE</small></div></div>
+      <div className="plant-select"><span className="plant-pulse"/><div><small>ACTIVE FACILITY</small><b>Plant 01 · Automotive</b></div><span className="chevron">⌄</span></div>
+      <div className="nav-caption">WORKSPACE</div>
+      <nav><a className="active"><LayoutDashboard size={17}/> Overview</a><a><Boxes size={17}/> Production line</a><a><ShieldCheck size={17}/> Quality inspection <em>21</em></a><a><Activity size={17}/> Analytics</a></nav>
+      <div className="nav-caption system-caption">SYSTEM</div>
+      <nav><a><Radio size={17}/> Event stream</a><a><Settings2 size={17}/> Configuration</a></nav>
+      <div className="sidebar-bottom"><div className="operator"><div className="operator-avatar">FS</div><div><b>ForgeSight Demo</b><small>Plant operator</small></div><span>•••</span></div><div className="build-tag">PLATFORM BUILD <b>0.1.0</b></div></div>
+    </aside>
+    <section className="main-area">
+      <header className="topbar"><div className="breadcrumb">Operations <span>/</span> <b>Overview</b></div><div className="top-actions"><div className={'connection '+health}><Wifi size={14}/>{health==='online'?'API CONNECTED':health==='demo'?'DEMO DATA':'CONNECTING'}</div><span className="top-date">SHIFT A · 06:00–14:00</span><div className="top-avatar">AA</div></div></header>
+      <div className="content">
+        <div className="page-heading"><div><div className="eyebrow">FACTORY PERFORMANCE <span>•</span> 30 DEC 2026</div><h1>Production overview</h1><p>Real-time quality signals and production health across your facility.</p></div><button className="outline-btn"><ArrowUpRight size={15}/> Export report</button></div>
+        <div className="metric-grid">
+          <Metric label="UNITS PRODUCED" value={stats.production.toLocaleString()} unit=" pcs" trend="↑ 8.2%" icon={Boxes}/>
+          <Metric label="FIRST-PASS YIELD" value={stats.yield} unit="%" trend="↑ 1.4%" icon={CircleGauge}/>
+          <Metric label="DEFECTS DETECTED" value={stats.defects} unit=" cases" trend="↓ 12.5%" icon={AlertTriangle} tone="amber"/>
+          <Metric label="LINE AVAILABILITY" value={stats.uptime} unit="%" trend="↑ 0.8%" icon={Gauge}/>
+        </div>
+        <div className="section-heading"><div><h2>Factory digital twin</h2><p>Interactive 3D view · Line A</p></div><div className="section-status"><span className="live-dot"/> SIMULATION RUNNING</div></div>
+        <FactoryViewport/>
+        <div className="bottom-grid">
+          <section className="panel"><div className="panel-heading"><div><h3>Inspection activity</h3><p>Latest quality events</p></div><button className="text-btn">View all <ArrowUpRight size={13}/></button></div>
+            <div className="event-row"><span className="event-symbol danger"><AlertTriangle size={15}/></span><div><b>Surface scratch detected</b><small>Part #FS-2048 · Camera 02</small></div><span className="event-time">2 min ago</span><strong className="event-badge danger-text">REVIEW</strong></div>
+            <div className="event-row"><span className="event-symbol success"><ShieldCheck size={15}/></span><div><b>Inspection passed</b><small>Part #FS-2047 · Camera 02</small></div><span className="event-time">4 min ago</span><strong className="event-badge success-text">PASS</strong></div>
+            <div className="event-row"><span className="event-symbol warning"><AlertTriangle size={15}/></span><div><b>Surface dent detected</b><small>Part #FS-2046 · Camera 01</small></div><span className="event-time">7 min ago</span><strong className="event-badge warning-text">FLAGGED</strong></div>
+          </section>
+          <section className="panel health-panel"><div className="panel-heading"><div><h3>System health</h3><p>Core service status</p></div><span className="health-check"><ShieldCheck size={16}/> NOMINAL</span></div>
+            {[['Vision inference','Ready','98 ms'],['Production API','Ready','24 ms'],['Event pipeline','Ready','Live']].map(([name,status,latency])=><div className="service-row" key={name}><span className="service-dot"/><b>{name}</b><span>{latency}</span><small>{status}</small></div>)}
+            <div className="health-note"><span className="live-dot"/>{health==='online'?'Connected to ForgeSight API':'Preview is running with sample data'}</div>
+          </section>
+        </div>
+        <footer>FORGESIGHT INDUSTRIAL INTELLIGENCE <span>SIMULATION ENVIRONMENT · NOT CONNECTED TO PHYSICAL EQUIPMENT</span></footer>
+      </div>
+    </section>
+  </main>
+}
