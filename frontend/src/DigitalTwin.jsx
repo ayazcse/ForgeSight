@@ -309,6 +309,53 @@ function ScenarioLab() {
   </section>
 }
 
+function buildMaintenanceSnapshot(items, telemetry, fault) {
+  const latest = new Map()
+  telemetry.forEach(reading => {
+    const key = reading.machine_id + ':' + reading.metric_name
+    if (!latest.has(key)) latest.set(key, reading.value)
+  })
+  return items.map(machine => {
+    const temperature = latest.get(machine.id + ':temperature_c') ?? Number.parseFloat(machine.temp)
+    const vibration = latest.get(machine.id + ':vibration_mm_s') ?? Number.parseFloat(machine.vibration)
+    const load = latest.get(machine.id + ':motor_load_pct') ?? Number.parseFloat(machine.load)
+    const temperatureRisk = temperature >= 85 ? 35 : temperature >= 70 ? 18 : 0
+    const vibrationRisk = vibration >= 7.1 ? 40 : vibration >= 4.5 ? 22 : 0
+    const loadRisk = load >= 97 ? 25 : load >= 90 ? 12 : 0
+    const faultRisk = fault && machine.id === 'CV-03' ? 25 : 0
+    const score = Math.max(0, 100 - temperatureRisk - vibrationRisk - loadRisk - faultRisk)
+    const level = score < 50 ? 'CRITICAL' : score < 80 ? 'ATTENTION' : 'HEALTHY'
+    const reasons = []
+    if (temperatureRisk) reasons.push('Temperature elevated')
+    if (vibrationRisk) reasons.push('Vibration elevated')
+    if (loadRisk) reasons.push('Motor load elevated')
+    if (faultRisk) reasons.push('Simulated fault active')
+    return { ...machine, temperature, vibration, load, score, level, reasons }
+  })
+}
+
+function MaintenanceIntelligence({ items, telemetry, fault }) {
+  const snapshot = useMemo(() => buildMaintenanceSnapshot(items, telemetry, fault), [items, telemetry, fault])
+  const attention = snapshot.filter(item => item.level !== 'HEALTHY')
+  return <section className="maintenance-intelligence">
+    <div className="maintenance-heading">
+      <div><span>ASSET RELIABILITY · RULE-BASED ANALYSIS</span><h3>Maintenance intelligence</h3><p>Condition indicators from available sensor readings and demo baselines.</p></div>
+      <b>{attention.length} ASSETS NEED ATTENTION</b>
+    </div>
+    <div className="maintenance-grid">
+      {snapshot.map(item => <article className={'maintenance-card '+item.level.toLowerCase()} key={item.id}>
+        <div className="maintenance-card-top"><b>{item.id}</b><span>{item.level}</span></div>
+        <div className="maintenance-score"><strong>{item.score}</strong><small>/ 100 health score</small></div>
+        <div className="maintenance-meter"><i style={{width:item.score+'%'}}/></div>
+        <div className="maintenance-readings"><span>{item.temperature.toFixed(1)} °C</span><span>{item.vibration.toFixed(1)} mm/s</span><span>{item.load.toFixed(0)}% load</span></div>
+        <p>{item.reasons.length ? item.reasons.join(' · ') : 'No threshold breach detected'}</p>
+        <small className="maintenance-source">{telemetry.some(reading => reading.machine_id === item.id) ? 'GATEWAY SENSOR DATA' : 'SIMULATED BASELINE'}</small>
+      </article>)}
+    </div>
+    <div className="maintenance-footnote">Rule-based condition screening only — not a trained failure-prediction model, safety alarm or maintenance instruction. Confirm findings with qualified personnel.</div>
+  </section>
+}
+
 export default function DigitalTwin({accessToken=''}) {
   const [running,setRunning]=useState(true),[speed,setSpeed]=useState(1),[defective,setDefective]=useState(false),[boxStatus,setBoxStatus]=useState('WAITING FOR ROBOT'),[fault,setFault]=useState(false),[selected,setSelected]=useState(machines[0]),[reset,setReset]=useState(0),[cameraMode,setCameraMode]=useState('orbit'),[isFullscreen,setIsFullscreen]=useState(false)
   const sceneLayoutRef=useRef(null)
@@ -384,6 +431,7 @@ export default function DigitalTwin({accessToken=''}) {
       <div className="station-list"><div className="twin-panel-title"><b>ASSET REGISTER</b><span>4 STATIONS</span></div>{machines.map(m=><button key={m.id} onClick={()=>setSelected(m)} className={selected.id===m.id?'selected':''}><i style={{background:fault&&m.id==='CV-03'?'#ef686d':statusColor[m.state]}}/><span><b>{m.name}</b><small>{m.id} · {m.state.toUpperCase()}</small></span><em>›</em></button>)}</div>
       <div className="asset-detail"><div className="twin-panel-title"><b>ASSET TELEMETRY</b><span>{selected.id} · LIVE SIMULATION</span></div><div className="asset-name"><div><small>SELECTED EQUIPMENT</small><h3>{selected.name}</h3></div><span className={'asset-state '+(fault&&selected.id==='CV-03'?'critical':selected.state)}>{fault&&selected.id==='CV-03'?'CRITICAL':selected.state.toUpperCase()}</span></div><div className="telemetry-grid"><div><Activity/><small>TEMPERATURE</small><b>{selected.temp}</b></div><div><Gauge/><small>VIBRATION</small><b>{selected.vibration}</b></div><div><Zap/><small>MOTOR LOAD</small><b>{selected.load}</b></div><div><RotateCcw/><small>OPERATING HOURS</small><b>{selected.hours}</b></div></div><div className="asset-foot"><span>MAINTENANCE CONDITION</span><b>{fault&&selected.id==='CV-03'?'Inspection required':'Within operating envelope'}</b></div></div>
     </div>
+    <MaintenanceIntelligence items={machines} telemetry={telemetry} fault={fault}/>
     <div className="twin-disclaimer">{telemetryState==='gateway'?'GATEWAY DATA AVAILABLE FOR CONNECTED SENSORS · LINE GEOMETRY AND OEE REMAIN SIMULATED.':telemetryState==='waiting'?'GATEWAY CONNECTED · WAITING FOR SENSOR EVENTS. LINE KPIs REMAIN SIMULATED.':telemetryState==='unavailable'?'TELEMETRY API UNAVAILABLE · SHOWING DEMO SENSOR VALUES.':'SIMULATED DIGITAL TWIN · Telemetry, throughput and machine states are demo values until a gateway is connected.'}</div>
   </section>
 }
