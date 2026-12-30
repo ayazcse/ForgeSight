@@ -27,58 +27,6 @@ export default function GovernanceWorkspace({ accessToken = '' }) {
   const [loading, setLoading] = useState(false)
 
   const reload = useCallback(async () => {
-  
-  async function createGatewayKey(event) {
-    event.preventDefault()
-    setBusy(true)
-    setError('')
-    setNotice('')
-    setIssuedKey('')
-    try {
-      const response = await fetch(API + '/api/v1/integrations/gateway-keys', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
-        body: JSON.stringify({ name: gatewayName.trim() })
-      })
-      const data = await readJson(response)
-      setIssuedKey(data.api_key)
-      setNotice('Gateway key created. Copy it now; the secret is shown only once.')
-      await reload()
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function revokeGatewayKey(key) {
-    setBusy(true)
-    setError('')
-    setNotice('')
-    try {
-      const response = await fetch(API + '/api/v1/integrations/gateway-keys/' + key.id, {
-        method: 'DELETE',
-        headers: { Authorization: 'Bearer ' + accessToken }
-      })
-      if (!response.ok) await readJson(response)
-      setNotice('Gateway credential revoked.')
-      await reload()
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function copyGatewayKey() {
-    try {
-      await navigator.clipboard.writeText(issuedKey)
-      setNotice('Gateway key copied. Store it in the edge gateway secret manager.')
-    } catch {
-      setError('Clipboard access was blocked. Select and copy the key manually.')
-    }
-  }
-
   if (!accessToken) {
       setProfile(null)
       setMembers([])
@@ -130,9 +78,62 @@ export default function GovernanceWorkspace({ accessToken = '' }) {
     } finally {
       setLoading(false)
     }
+
   }, [accessToken])
 
   useEffect(() => { reload() }, [reload])
+
+    async function createGatewayKey(event) {
+      event.preventDefault()
+      setBusy(true)
+      setError('')
+      setNotice('')
+      setIssuedKey('')
+      try {
+        const response = await fetch(API + '/api/v1/integrations/gateway-keys', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
+          body: JSON.stringify({ name: gatewayName.trim() })
+        })
+        const data = await readJson(response)
+        setIssuedKey(data.api_key)
+        setNotice('Gateway key created. Copy it now; the secret is shown only once.')
+        await reload()
+      } catch (err) {
+        setError(err.message)
+      } finally {
+        setBusy(false)
+      }
+    }
+  
+    async function revokeGatewayKey(key) {
+      setBusy(true)
+      setError('')
+      setNotice('')
+      try {
+        const response = await fetch(API + '/api/v1/integrations/gateway-keys/' + key.id, {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + accessToken }
+        })
+        if (!response.ok) await readJson(response)
+        setNotice('Gateway credential revoked.')
+        await reload()
+      } catch (err) {
+        setError(err.message)
+      } finally {
+        setBusy(false)
+      }
+    }
+  
+    async function copyGatewayKey() {
+      try {
+        await navigator.clipboard.writeText(issuedKey)
+        setNotice('Gateway key copied. Store it in the edge gateway secret manager.')
+      } catch {
+        setError('Clipboard access was blocked. Select and copy the key manually.')
+      }
+    }
+
 
   async function addMember(event) {
     event.preventDefault()
@@ -196,6 +197,7 @@ export default function GovernanceWorkspace({ accessToken = '' }) {
       setBusy(false)
     }
   }
+
 
   if (!accessToken) {
     return <section className="governance-workspace governance-locked">
