@@ -25,6 +25,8 @@ METRIC_UNITS = {
     "pressure_bar": ("bar", 0.0, 1000.0),
     "cycle_time_ms": ("ms", 0.0, 3600000.0),
     "spindle_rpm": ("rpm", 0.0, 100000.0),
+    "motor_load_pct": ("%", 0.0, 100.0),
+    "operating_hours": ("h", 0.0, 1000000.0),
 }
 MACHINE_IDS = {"ST-01", "RB-02", "CV-03", "QG-04"}
 
