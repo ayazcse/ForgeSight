@@ -88,6 +88,7 @@
 .health-status:focus-visible,.twin-overlay button:focus-visible,.process-guide-steps button:focus-visible{outline:2px solid #4dd8cb;outline-offset:2px}
 .fullscreen-control{border-color:#2b8b83!important;color:#8af0e0!important;background:#0d3539!important}
 .twin-scene-layout:fullscreen,.twin-scene-layout.is-fullscreen{
+  position:fixed;inset:0;z-index:1000;
   display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;
   width:100%;height:100dvh;max-height:100dvh;min-height:0;overflow:hidden;
   padding:16px;background:#071321;border:0;border-radius:0;
@@ -100,7 +101,7 @@
 }
 .twin-scene-layout:fullscreen .twin-health-panel .health-spark,.twin-scene-layout.is-fullscreen .twin-health-panel .health-spark{display:block}
 .twin-scene-layout:fullscreen .twin-brand-plaque,.twin-scene-layout.is-fullscreen .twin-brand-plaque{display:flex}
-.twin-stage canvas{touch-action:pan-y}
+.twin-stage canvas{touch-action:none}
 @media(max-width:1120px){
  .twin-scene-layout:fullscreen,.twin-scene-layout.is-fullscreen{grid-template-columns:minmax(0,1fr) 260px}
 }
