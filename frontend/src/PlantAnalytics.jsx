@@ -250,7 +250,7 @@ export default function PlantAnalytics({ accessToken = '' }) {
           {[['overview','Overview'],['quality','Quality'],['reliability','Reliability'],['materials','Materials planner'],['copilot','Insight assistant']].map(([id, label]) => <button key={id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>{id === 'overview' ? <Gauge size={14}/> : id === 'quality' ? <ShieldCheck size={14}/> : id === 'reliability' ? <Wrench size={14}/> : id === 'materials' ? <Boxes size={14}/> : <BrainCircuit size={14}/>} {label}</button>)}
         </nav>
 
-        {state === 'ready' && data && tab === 'overview' && <div className="pa-content">
+        {data && tab === 'overview' && <div className="pa-content">
           <div className="pa-metric-grid">
             <Metric icon={Factory} label="RECORDED OUTPUT" value={number(data.production.total_recorded_units)} note={number(data.production.good_units) + ' good units'} tone="teal"/>
             <Metric icon={ArrowDownRight} label="RECORDED REJECTS" value={number(data.production.rejected_units)} note="Operator-entered production events" tone="amber"/>
@@ -267,7 +267,7 @@ export default function PlantAnalytics({ accessToken = '' }) {
           </div>
         </div>}
 
-        {state === 'ready' && data && tab === 'quality' && <div className="pa-content">
+        {data && tab === 'quality' && <div className="pa-content">
           <div className="pa-metric-grid">
             <Metric icon={ShieldCheck} label="INSPECTION RECORDS" value={number(data.quality.inspection_count)} note="Saved inspection records" tone="blue"/>
             <Metric icon={CheckCircle2} label="HUMAN PASS" value={number(data.quality.human_pass_count)} note="Reviewed by an operator" tone="teal"/>
@@ -281,7 +281,7 @@ export default function PlantAnalytics({ accessToken = '' }) {
           <article className="pa-panel"><div className="pa-panel-head"><div><small>STATION ANALYSIS</small><h3>Inspection distribution by station</h3></div><span>{number(data.quality.inspection_count)} RECORDS</span></div>{data.quality.by_station.length ? <div className="pa-station-table">{data.quality.by_station.map(item => <div key={item.station_id}><b>{item.station_id}</b><span>{number(item.inspection_count)} total</span><span className="good-text">{number(item.human_pass)} PASS</span><span className="warning-text">{number(item.human_reject)} REJECT</span><span>{number(item.pending_review)} pending</span></div>)}</div> : <div className="pa-inline-empty">No inspection records in this period.</div>}</article>
         </div>}
 
-        {state === 'ready' && data && tab === 'reliability' && <div className="pa-content">
+        {data && tab === 'reliability' && <div className="pa-content">
           <div className="pa-metric-grid">
             <Metric icon={Clock3} label="DOWNTIME MINUTES" value={number(data.reliability.downtime_minutes.toFixed(1))} note="Clipped to selected window" tone="amber"/>
             <Metric icon={Wrench} label="DOWNTIME EVENTS" value={number(data.reliability.downtime_event_count)} note={number(data.reliability.active_downtime_count) + ' still open'} tone="red"/>
@@ -298,8 +298,8 @@ export default function PlantAnalytics({ accessToken = '' }) {
           <p className="pa-note">Sensor status uses configurable screening thresholds and is not a certified safety alarm, trained predictive-maintenance model or maintenance instruction.</p>
         </div>}
 
-        {state === 'ready' && tab === 'materials' && <div className="pa-content"><MaterialsPlanner/></div>}
-        {state === 'ready' && tab === 'copilot' && <div className="pa-content">
+        {data && tab === 'materials' && <div className="pa-content"><MaterialsPlanner/></div>}
+        {data && tab === 'copilot' && <div className="pa-content">
           <article className="pa-copilot">
             <div className="pa-copilot-title"><span><BrainCircuit size={20}/></span><div><small>PLANT DECISION SUPPORT</small><h3>Ask your operations data</h3><p>Answers are generated from the selected period's recorded metrics using transparent rules.</p></div></div>
             <div className="pa-question-chips">{['Which station has the most downtime?','How is quality performing?','Are any sensors above threshold?','Summarize production output','How do I plan material shortages?'].map(item => <button key={item} onClick={() => { setQuestion(item); setAskedQuestion(item) }}>{item}</button>)}</div>
