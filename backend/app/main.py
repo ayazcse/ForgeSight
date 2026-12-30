@@ -1,27 +1,49 @@
+import os
 from datetime import datetime, timezone
+from importlib.util import find_spec
+from pathlib import Path
+
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from .cv_inspection import inspect_image_upload
+from .cv_inspection import inspect_image_upload, predict_image
 from .simulation import build_inspection_events, build_line_status
 
 app = FastAPI(
     title="ForgeSight API",
-    description="Factory quality and production intelligence API",
-    version="0.3.0",
+    description="Industrial quality and production intelligence API",
+    version="0.4.0",
 )
+
+_allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+if not _allowed_origins:
+    _allowed_origins = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://forgesight-dashboard-cuch.onrender.com",
+    ]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Restrict to the deployed frontend origin before production.
+    allow_origins=_allowed_origins,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Accept"],
 )
 
 
 @app.get("/")
 def root():
-    return {"service": "ForgeSight API", "version": app.version, "status": "operational"}
+    return {
+        "service": "ForgeSight API",
+        "version": app.version,
+        "status": "operational",
+        "mode": "simulation",
+    }
 
 
 @app.get("/api/v1/health")
@@ -33,10 +55,49 @@ def health():
     }
 
 
+@app.get("/api/v1/readiness")
+def readiness():
+    """Report integration boundaries without treating placeholders as ready systems."""
+    configured_path = os.getenv("FORGESIGHT_MODEL_PATH", "").strip()
+    model_file_exists = bool(configured_path and Path(configured_path).expanduser().is_file())
+    inference_runtime = all(
+        find_spec(module) is not None for module in ("torch", "torchvision", "PIL")
+    )
+    model_ready = model_file_exists and inference_runtime
+
+    return {
+        "mode": "simulation" if not model_ready else "model_assisted_simulation",
+        "commercial_readiness": "not_ready",
+        "model": {
+            "checkpoint_configured": bool(configured_path),
+            "checkpoint_found": model_file_exists,
+            "runtime_available": inference_runtime,
+            "inference_enabled": model_ready,
+            "task_type": "image_classification",
+            "human_review_required": True,
+        },
+        "persistence": {
+            "configured": False,
+            "note": "A production database and retention policy are not integrated yet.",
+        },
+        "identity_access": {
+            "configured": False,
+            "note": "Authentication and role-based access control are not integrated yet.",
+        },
+        "hardware": {
+            "connected": False,
+            "protocols": [],
+            "note": "No PLC, OPC UA, MQTT broker or factory equipment is connected.",
+        },
+        "production_control_enabled": False,
+    }
+
+
 @app.get("/api/v1/overview")
 def overview():
     return {
         "mode": "simulation",
+        "source": "deterministic_demo_data",
         "metrics": {
             "production": 1284,
             "yield": 98.4,
@@ -55,22 +116,30 @@ def line_status():
 def inspection_events(limit: int = Query(default=12, ge=1, le=100)):
     return {
         "mode": "simulation",
+        "source": "deterministic_demo_data",
         "items": build_inspection_events(limit),
     }
 
 
 @app.post("/api/v1/inspection/image")
 async def inspect_uploaded_image(file: UploadFile = File(...)):
-    """Validate an image upload and prepare metadata for the CV inference adapter."""
+    """Validate an image, then infer only when an explicit model is configured."""
     contents = await file.read(8 * 1024 * 1024 + 1)
     if len(contents) > 8 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Image exceeds the 8 MB upload limit.")
+
     try:
         result = inspect_image_upload(
             filename=file.filename or "uploaded-image",
             content_type=file.content_type or "",
             contents=contents,
         )
+        prediction = predict_image(contents)
     except ValueError as exc:
         raise HTTPException(status_code=415, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    if prediction is not None:
+        result["inspection"] = prediction
     return result
