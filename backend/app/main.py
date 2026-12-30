@@ -1,13 +1,14 @@
 from datetime import datetime, timezone
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from .cv_inspection import inspect_image_upload
 from .simulation import build_inspection_events, build_line_status
 
 app = FastAPI(
     title="ForgeSight API",
     description="Factory quality and production intelligence API",
-    version="0.2.0",
+    version="0.3.0",
 )
 app.add_middleware(
     CORSMiddleware,
@@ -56,3 +57,20 @@ def inspection_events(limit: int = Query(default=12, ge=1, le=100)):
         "mode": "simulation",
         "items": build_inspection_events(limit),
     }
+
+
+@app.post("/api/v1/inspection/image")
+async def inspect_uploaded_image(file: UploadFile = File(...)):
+    """Validate an image upload and prepare metadata for the CV inference adapter."""
+    contents = await file.read(8 * 1024 * 1024 + 1)
+    if len(contents) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image exceeds the 8 MB upload limit.")
+    try:
+        result = inspect_image_upload(
+            filename=file.filename or "uploaded-image",
+            content_type=file.content_type or "",
+            contents=contents,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=415, detail=str(exc)) from exc
+    return result
