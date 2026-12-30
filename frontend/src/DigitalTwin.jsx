@@ -553,7 +553,7 @@ export default function DigitalTwin({accessToken=''}) {
         <Scene running={running} speed={speed} defective={defective} fault={fault} onSelect={setSelected} selected={selected} onBoxStatus={setBoxStatus}/>
         <OrbitControls makeDefault enableDamping dampingFactor={.08} minDistance={7} maxDistance={25} maxPolarAngle={Math.PI/2.04}/>
       </Canvas>
-      <div className="twin-overlay twin-overlay-left"><span className="overlay-chip"><i className="ok-dot"/> 2 RUNNING</span><span className="overlay-chip"><i className="warn-dot"/> {fault?'1 CRITICAL':'1 WARNING'}</span><span className="overlay-chip"><i className="idle-dot"/> 1 STANDBY</span></div>
+      <div className="twin-overlay twin-overlay-left"><span className="overlay-chip"><i className={running?'ok-dot':'idle-dot'}/> {running?'LINE RUNNING':'LINE PAUSED'}</span><span className="overlay-chip"><i className={fault?'warn-dot':'ok-dot'}/> {fault?'SIMULATED FAULT':'NO ACTIVE FAULT'}</span><span className="overlay-chip"><i className={defective?'warn-dot':'ok-dot'}/> {defective?'DEFECT SCENARIO ON':'QUALITY SCENARIO NORMAL'}</span></div>
       <div className="twin-overlay twin-overlay-right">
         <button onClick={()=>setReset(v=>v+1)} title="Reset camera" aria-label="Reset camera"><RotateCcw size={15}/></button>
         <button onClick={()=>setCameraMode(v=>v==='orbit'?'top':'orbit')} title="Toggle camera view" aria-label="Toggle camera view"><Camera size={15}/></button>
