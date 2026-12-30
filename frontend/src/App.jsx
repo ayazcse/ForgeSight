@@ -135,7 +135,7 @@ export default function App() {
           <Metric label="DEFECTS DETECTED" value={stats.defects} unit=" cases" trend="↓ 12.5%" icon={AlertTriangle} tone="amber"/>
           <Metric label="LINE AVAILABILITY" value={stats.uptime} unit="%" trend="↑ 0.8%" icon={Gauge}/>
         </div>
-        <DigitalTwin/>
+        <DigitalTwin accessToken={accessToken}/>
         <InspectionWorkspace accessToken={accessToken}/>
         <GovernanceWorkspace accessToken={accessToken}/>
         <div className="bottom-grid">
