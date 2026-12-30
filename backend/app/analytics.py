@@ -41,6 +41,7 @@ def _sensor_status(metric: str, value: float) -> str:
 @router.get("/overview")
 def analytics_overview(
     days: int = Query(default=30, ge=7, le=90),
+    ideal_cycle_seconds: float | None = Query(default=None, gt=0, le=86400),
     actor: Actor = Depends(get_current_actor),
     db: Session = Depends(get_db),
 ):
@@ -142,6 +143,7 @@ def analytics_overview(
         reason["event_count"] += 1
         reason["minutes"] += minutes
 
+    reject_reasons = defaultdict(lambda: {"reason": "", "count": 0})
     quality = {
         "inspection_count": len(inspections),
         "human_reviewed_count": 0,
@@ -173,6 +175,12 @@ def analytics_overview(
             quality["human_reviewed_count"] += 1
             quality["human_pass_count" if record.human_decision == "PASS" else "human_reject_count"] += 1
             station["human_pass" if record.human_decision == "PASS" else "human_reject"] += 1
+            if record.human_decision == "REJECT":
+                reason_text = " ".join((record.review_notes or "Unspecified rejection reason").split())
+                reason_key = reason_text.casefold()
+                reason_item = reject_reasons[reason_key]
+                reason_item["reason"] = reason_item["reason"] or reason_text[:140]
+                reason_item["count"] += 1
         else:
             quality["pending_human_review_count"] += 1
             station["pending_review"] += 1
@@ -191,11 +199,32 @@ def analytics_overview(
     quality["human_review_pass_rate_pct"] = round(
         quality["human_pass_count"] / reviewed * 100.0, 1
     ) if reviewed else None
+    pareto_rows = sorted(reject_reasons.values(), key=lambda item: item["count"], reverse=True)
+    cumulative_rejects = 0
+    for item in pareto_rows:
+        cumulative_rejects += item["count"]
+        item["cumulative_pct"] = round(cumulative_rejects / max(1, quality["human_reject_count"]) * 100.0, 1)
+    quality["reject_reason_pareto"] = pareto_rows
 
     sensor_groups = defaultdict(list)
     for row in telemetry:
         sensor_groups[(row.machine_id, row.metric_name)].append(row)
     sensors = []
+    daily_sensor_groups = defaultdict(list)
+    for row in telemetry:
+        day = _as_utc(row.occurred_at).date().isoformat()
+        daily_sensor_groups[(day, row.machine_id, row.metric_name)].append(float(row.value))
+    daily_sensor_trends = []
+    for (day, machine_id, metric_name), values in sorted(daily_sensor_groups.items()):
+        daily_sensor_trends.append({
+            "date": day,
+            "machine_id": machine_id,
+            "metric_name": metric_name,
+            "samples": len(values),
+            "average": round(sum(values) / len(values), 3),
+            "minimum": round(min(values), 3),
+            "maximum": round(max(values), 3),
+        })
     for (machine_id, metric_name), readings in sorted(sensor_groups.items()):
         values = [float(row.value) for row in readings]
         latest = readings[-1]
@@ -211,6 +240,80 @@ def analytics_overview(
             "occurred_at": utc_iso(latest.occurred_at),
             "status": _sensor_status(metric_name, float(latest.value)),
         })
+
+    production_by_shift = defaultdict(lambda: {"good": 0, "rejected": 0})
+    for event in production:
+        bucket = production_by_shift[event.shift_id]
+        bucket["good"] += int(event.good_units or 0)
+        bucket["rejected"] += int(event.rejected_units or 0)
+    downtime_by_shift = defaultdict(list)
+    for event in downtime:
+        downtime_by_shift[event.shift_id].append((_as_utc(event.started_at), _as_utc(event.ended_at) or now))
+
+    planned_seconds = 0.0
+    operating_seconds = 0.0
+    oee_good = 0
+    oee_rejected = 0
+    oee_shift_count = 0
+    for shift in shifts:
+        shift_start = _as_utc(shift.started_at)
+        shift_end = min(_as_utc(shift.ended_at) or now, now)
+        elapsed = max(0.0, (shift_end - shift_start).total_seconds())
+        planned = max(0.0, elapsed - max(0, int(shift.planned_break_minutes or 0)) * 60.0)
+        if planned <= 0:
+            continue
+        intervals = []
+        for stop_start, stop_end in downtime_by_shift.get(shift.id, []):
+            start = max(shift_start, stop_start)
+            end = min(shift_end, stop_end)
+            if end > start:
+                intervals.append((start, end))
+        intervals.sort(key=lambda pair: pair[0])
+        merged_seconds = 0.0
+        if intervals:
+            merged_start, merged_end = intervals[0]
+            for next_start, next_end in intervals[1:]:
+                if next_start <= merged_end:
+                    merged_end = max(merged_end, next_end)
+                else:
+                    merged_seconds += (merged_end - merged_start).total_seconds()
+                    merged_start, merged_end = next_start, next_end
+            merged_seconds += (merged_end - merged_start).total_seconds()
+        planned_seconds += planned
+        operating_seconds += max(0.0, planned - min(planned, merged_seconds))
+        totals_for_shift = production_by_shift.get(shift.id, {"good": 0, "rejected": 0})
+        oee_good += totals_for_shift["good"]
+        oee_rejected += totals_for_shift["rejected"]
+        oee_shift_count += 1
+
+    oee_total = oee_good + oee_rejected
+    availability_pct = (operating_seconds / planned_seconds * 100.0) if planned_seconds else None
+    performance_pct = (ideal_cycle_seconds * oee_total / operating_seconds * 100.0) if ideal_cycle_seconds and operating_seconds > 0 and oee_total > 0 else None
+    quality_pct = (oee_good / oee_total * 100.0) if oee_total else None
+    oee_pct = (availability_pct * performance_pct * quality_pct / 10000.0) if availability_pct is not None and performance_pct is not None and quality_pct is not None else None
+    oee_result = {
+        "available": oee_pct is not None,
+        "ideal_cycle_seconds": ideal_cycle_seconds,
+        "shift_count": oee_shift_count,
+        "good_units": oee_good,
+        "rejected_units": oee_rejected,
+        "planned_production_minutes": round(planned_seconds / 60.0, 1),
+        "operating_minutes": round(operating_seconds / 60.0, 1),
+        "availability_pct": round(availability_pct, 1) if availability_pct is not None else None,
+        "performance_pct": round(performance_pct, 1) if performance_pct is not None else None,
+        "quality_pct": round(quality_pct, 1) if quality_pct is not None else None,
+        "oee_pct": round(oee_pct, 1) if oee_pct is not None else None,
+        "performance_over_100_warning": performance_pct is not None and performance_pct > 100.0,
+        "method": "Shift elapsed time minus planned breaks and unioned logged downtime intervals; performance uses the operator-supplied ideal cycle time; quality uses operator-entered good/rejected production counts.",
+    }
+    if ideal_cycle_seconds is None:
+        oee_result["missing_reason"] = "Enter an ideal cycle time in seconds per vehicle to calculate indicative OEE."
+    elif not shifts:
+        oee_result["missing_reason"] = "No shift records exist in this period."
+    elif not oee_total:
+        oee_result["missing_reason"] = "No good/rejected production counts are recorded against the selected shifts."
+    elif not operating_seconds:
+        oee_result["missing_reason"] = "No operating time is available after logged downtime."
 
     return {
         "window_days": days,
@@ -229,6 +332,7 @@ def analytics_overview(
                 "telemetry_samples": 10000,
             },
         },
+        "oee": oee_result,
         "production": {
             "good_units": good_units,
             "rejected_units": rejected_units,
@@ -256,5 +360,6 @@ def analytics_overview(
                 key=lambda item: item["minutes"], reverse=True,
             ),
             "sensors": sensors,
+            "daily_sensor_trends": daily_sensor_trends,
         },
     }
