@@ -68,8 +68,8 @@ function SensorTrendChart({ trends = [] }) {
   const active = groups.includes(selection) ? selection : (groups[0] || '')
   const rows = trends.filter(item => item.machine_id + '|' + item.metric_name === active)
   const values = rows.map(item => Number(item.average || 0))
-  const low = Math.min(...values, 0)
-  const high = Math.max(...values, 1)
+  const low = values.length ? Math.min(...values) : 0
+  const high = values.length ? Math.max(...values) : 1
   const range = Math.max(1, high - low)
   const points = rows.map((item, index) => {
     const x = rows.length < 2 ? 340 : 28 + index * 624 / (rows.length - 1)
@@ -180,6 +180,15 @@ function buildAnswer(question, data) {
   const flagged = reliability.sensors?.filter(sensor => sensor.status !== 'normal') || []
   const hasData = data.sources.production_events + data.sources.downtime_events + data.sources.inspection_records + data.sources.telemetry_samples > 0
   if (!hasData) return 'There are no production, inspection, downtime or gateway sensor records in this time window. Start a shift and record output, add inspection reviews, or connect a gateway. I will not infer plant performance from the 3D simulation.'
+  if (q.includes('oee') || q.includes('overall equipment')) {
+    return data.oee?.available
+      ? 'Indicative OEE is ' + pct(data.oee.oee_pct) + ' (availability ' + pct(data.oee.availability_pct) + ', performance ' + pct(data.oee.performance_pct) + ', quality ' + pct(data.oee.quality_pct) + '). It uses ' + data.oee.ideal_cycle_seconds + ' ideal seconds per vehicle and ' + number(data.oee.shift_count) + ' shift record(s). Validate planned breaks, downtime capture and unit definitions before treating it as an operational KPI.'
+      : (data.oee?.missing_reason || 'Enter ideal cycle time and record shift output and downtime before calculating indicative OEE.')
+  }
+  if (q.includes('pareto') || q.includes('rejection reason') || q.includes('reject reason')) {
+    const top = quality.reject_reason_pareto?.[0]
+    return top ? 'Most frequent human rejection note is "' + top.reason + '" with ' + top.count + ' reviewed rejection(s). The grouped notes are free text, not standardized defect codes.' : 'No human-reviewed rejection notes are available in this period.'
+  }
   if (q.includes('downtime') || q.includes('stop') || q.includes('breakdown') || q.includes('machine')) {
     return topMachine
       ? 'Highest recorded downtime is on ' + topMachine.machine_id + ': ' + topMachine.minutes.toFixed(1) + ' minutes across ' + topMachine.event_count + ' event(s). The most common recorded reason is ' + (topReason?.reason || 'not available') + '. Check the event log and resolution notes before assigning a root cause.'
@@ -256,8 +265,21 @@ export default function PlantAnalytics({ accessToken = '' }) {
       ['quality_station', 'inspections', 'human_pass', 'human_reject', 'pass_candidates', 'reject_candidates', 'pending_review'],
       ...data.quality.by_station.map(item => [item.station_id, item.inspection_count, item.human_pass, item.human_reject, item.pass_candidates, item.reject_candidates, item.pending_review]),
       [],
+      ['human_rejection_note', 'count', 'cumulative_pct'],
+      ...(data.quality.reject_reason_pareto || []).map(item => [item.reason, item.count, item.cumulative_pct]),
+      [],
+      ['oee_method', data.oee?.method || ''],
+      ['ideal_cycle_seconds', data.oee?.ideal_cycle_seconds ?? ''],
+      ['availability_pct', data.oee?.availability_pct ?? ''],
+      ['performance_pct', data.oee?.performance_pct ?? ''],
+      ['quality_pct', data.oee?.quality_pct ?? ''],
+      ['oee_pct', data.oee?.oee_pct ?? ''],
+      [],
       ['machine', 'metric', 'samples', 'minimum', 'average', 'maximum', 'latest', 'unit', 'status'],
       ...data.reliability.sensors.map(item => [item.machine_id, item.metric_name, item.samples, item.minimum, item.average, item.maximum, item.last_value, item.unit, item.status]),
+      [],
+      ['sensor_date', 'machine', 'metric', 'samples', 'daily_average', 'daily_minimum', 'daily_maximum'],
+      ...(data.reliability.daily_sensor_trends || []).map(item => [item.date, item.machine_id, item.metric_name, item.samples, item.average, item.minimum, item.maximum]),
       [],
       ['machine', 'downtime_events', 'downtime_minutes'],
       ...data.reliability.by_machine.map(item => [item.machine_id, item.event_count, item.minutes])
