@@ -116,6 +116,38 @@ FORGESIGHT_MODEL_CONFIDENCE_THRESHOLD=0.85
 
 The API process must also have the optional dependencies from `backend/requirements-training.txt` installed. Do not enable inference with an unreviewed dataset or a checkpoint whose test report and intended classes are unknown. A class prediction is advisory and always requires human review.
 
+
+## Industrial gateway telemetry
+
+The backend exposes an authenticated, tenant-scoped HTTP ingestion endpoint for a customer-side edge gateway. A gateway can collect from a plant-approved PLC/OPC UA/MQTT adapter and forward validated readings to ForgeSight. ForgeSight does **not** connect directly to factory hardware until that customer-side connector is configured and commissioned.
+
+1. An Owner/Admin creates a gateway credential using `POST /api/v1/integrations/gateway-keys`.
+2. The API returns the secret once. Store it in the plant gateway's secret manager; the database stores only its SHA-256 digest.
+3. Send readings to `POST /api/v1/telemetry/ingest` with the `X-ForgeSight-Key` header.
+4. An authenticated organization user can read latest sensor values from `GET /api/v1/telemetry/latest`.
+5. Revoke a credential through `DELETE /api/v1/integrations/gateway-keys/{credential_id}`.
+
+Supported sensor metrics and expected units: `temperature_c` (°C), `vibration_mm_s` (mm/s), `current_a` (A), `pressure_bar` (bar), `cycle_time_ms` (ms) and `spindle_rpm` (rpm). Readings are range-checked, require a known machine ID, include a source identifier and timezone-aware event timestamp, and use an organization-scoped event ID for idempotency.
+
+Example ingestion request:
+
+```bash
+curl -X POST "$FORGESIGHT_API_URL/api/v1/telemetry/ingest" \
+  -H "X-ForgeSight-Key: $FORGESIGHT_GATEWAY_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "event_id": "press-01-telemetry-000001",
+    "machine_id": "ST-01",
+    "metric_name": "temperature_c",
+    "value": 64.2,
+    "unit": "°C",
+    "source_id": "edge-gateway-press-01",
+    "occurred_at": "2026-12-30T08:00:00Z"
+  }'
+```
+
+The endpoint stores readings but does not directly control machines or automatically trigger rejects. Configure approved network controls, certificate-based transport, gateway key rotation, rate limiting, retention/partitioning and customer site security review before production deployment.
+
 ## API endpoints
 
 - `GET /` — service metadata
@@ -124,6 +156,10 @@ The API process must also have the optional dependencies from `backend/requireme
 - `GET /api/v1/overview` — clearly marked simulated metrics
 - `GET /api/v1/line/status` — simulated station state
 - `GET /api/v1/inspection/events?limit=12` — simulated inspection records
+- `POST /api/v1/integrations/gateway-keys` — issue a one-time gateway key (Owner/Admin)
+- `GET /api/v1/integrations/gateway-keys` / `DELETE /api/v1/integrations/gateway-keys/{credential_id}` — list or revoke gateway keys
+- `POST /api/v1/telemetry/ingest` — validated sensor ingestion using `X-ForgeSight-Key`
+- `GET /api/v1/telemetry/latest` — latest per-machine sensor values for the signed-in organization
 - `POST /api/v1/inspection/image` — image validation and optional configured model inference
 
 Set `CORS_ALLOWED_ORIGINS` to a comma-separated allowlist when deploying under a different frontend origin. The default allowlist contains the local Vite origin and the current ForgeSight Render dashboard domain.
