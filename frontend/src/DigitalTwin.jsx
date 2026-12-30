@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, Environment, Html, OrbitControls } from '@react-three/drei'
 import { Activity, AlertTriangle, Camera, Gauge, Pause, Play, RotateCcw, Zap, Maximize, Bell, CheckCircle2 } from 'lucide-react'
@@ -103,20 +103,36 @@ function RobotArm() {
     </group>
   </group>
 }
-function Conveyor({running,speed}) {
+function Conveyor({running,speed,defective}) {
   const rollers=useRef(), parts=useRef()
-  useFrame((_,delta)=>{if(running&&rollers.current)rollers.current.children.forEach(r=>{r.rotation.x+=delta*speed*2.5});if(running&&parts.current)parts.current.children.forEach(p=>{p.position.x+=delta*speed*.38;if(p.position.x>4.9)p.position.x=-4.9})})
+  const products=[{id:'P-1042',reject:false,x:-3.8},{id:'P-1043',reject:true,x:-1.55},{id:'P-1044',reject:false,x:.7},{id:'P-1045',reject:true,x:2.95}]
+  useFrame((_,delta)=>{
+    if(running&&rollers.current)rollers.current.children.forEach(r=>{r.rotation.x+=delta*speed*2.5})
+    if(running&&parts.current)parts.current.children.forEach((p,i)=>{
+      p.position.x+=delta*speed*.24
+      const routeToReject=defective&&products[i].reject&&p.position.x>1.85
+      p.position.z=THREE.MathUtils.damp(p.position.z,routeToReject?1.95:0,3.2,delta)
+      if(p.position.x>4.9){p.position.x=-4.9;p.position.z=0}
+    })
+  })
   return <group>
     <Box position={[0,.27,0]} size={[10.6,.3,1.58]} color="#33495c"/>
     <Box position={[0,.44,0]} size={[10.35,.08,1.32]} color="#121e2a" metalness={.75}/>
     <group ref={rollers}>{Array.from({length:34},(_,i)=><mesh key={i} position={[-5.0+i*.3,.45,0]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.09,.09,1.38,16]}/><meshStandardMaterial color="#93a4b2" metalness={.9} roughness={.2}/></mesh>)}</group>
     {[-.76,.76].map(z=><Box key={z} position={[0,.55,z]} size={[10.5,.18,.09]} color="#9baab6"/>)}
     {Array.from({length:9},(_,i)=><group key={i} position={[-4.5+i*1.12,-.05,0]}><Box position={[0,0,-.58]} size={[.12,.72,.12]} color="#536b7d"/><Box position={[0,0,.58]} size={[.12,.72,.12]} color="#536b7d"/><Box position={[0,-.34,0]} size={[.18,.08,1.35]} color="#263b4d"/></group>)}
-    <group ref={parts}>{[-3.8,-1.55,.7,2.95].map((x,i)=><group key={i} position={[x,.62,.02]}>
-      <Box position={[0,.12,0]} size={[.62,.26,.55]} color={i===2?'#b65b62':'#b8c7d2'} metalness={.88} roughness={.2}/>
+    <group ref={parts}>{products.map(product=><group key={product.id} position={[product.x,.62,0]}>
+      <Box position={[0,.12,0]} size={[.62,.26,.55]} color={defective&&product.reject?'#b65b62':'#b8c7d2'} metalness={.88} roughness={.2}/>
       <Box position={[0,.26,.02]} size={[.34,.035,.32]} color="#dbe4eb" metalness={.9}/>
-      {i===2&&<mesh position={[0,.43,0]}><sphereGeometry args={[.065,12,12]}/><meshBasicMaterial color="#ff4d63"/></mesh>}
+      {defective&&product.reject&&<mesh position={[0,.43,0]}><sphereGeometry args={[.065,12,12]}/><meshBasicMaterial color="#ff4d63"/></mesh>}
+      <Html position={[0,.62,0]} center distanceFactor={7} style={{pointerEvents:'none'}}>
+        <div className={'twin-part-label '+(defective&&product.reject?'reject':'pass')}>{product.id}<b>{defective&&product.reject?'REJECT':'PASS'}</b></div>
+      </Html>
     </group>)}</group>
+    <Box position={[3.65,.5,1.55]} size={[2.5,.035,.06]} color="#e6a84b" metalness={.2}/>
+    <Box position={[4.9,.2,1.95]} size={[.95,.08,1.05]} color="#a93645" metalness={.25}/>
+    <Html position={[4.9,.62,1.95]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-route-label reject">REJECT BIN</div></Html>
+    <Html position={[4.9,.62,-.05]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-route-label pass">PASS OUTPUT</div></Html>
   </group>
 }
 function SafetyFence({side}) {
@@ -141,7 +157,7 @@ function Scene({running,speed,defective,fault,onSelect,selected}) {
     <Box position={[0,-.17,0]} size={[12,.12,4.9]} color="#172d40"/>
     <Box position={[0,-.095,2.32]} size={[11.8,.035,.055]} color="#25c9d2" metalness={0.25}/>
     <Box position={[0,-.095,-2.32]} size={[11.8,.035,.055]} color="#25c9d2" metalness={0.25}/>
-    <Conveyor running={running} speed={speed}/>
+    <Conveyor running={running} speed={speed} defective={defective}/>
     <SafetyFence side={-1}/><SafetyFence side={1}/>
     {machines.map(m=><Machine key={m.id} item={m} onSelect={onSelect} active={selected?.id===m.id} fault={fault}/>)}
     <Box position={[5.55,.02,0]} size={[.78,.16,2.6]} color="#147d68" metalness={.35}/>
@@ -181,6 +197,11 @@ export default function DigitalTwin() {
       <div className="twin-overlay twin-overlay-right"><button onClick={()=>setReset(v=>v+1)} title="Reset camera"><RotateCcw size={15}/></button><button onClick={()=>setCameraMode(v=>v==='orbit'?'top':'orbit')} title="Toggle camera view"><Camera size={15}/></button><button onClick={()=>setReset(v=>v+1)} title="Reframe scene"><Maximize size={15}/></button></div>
       <div className="twin-overlay twin-overlay-bottom"><button className="play-control" onClick={()=>setRunning(v=>!v)}>{running?<Pause size={13}/>:<Play size={13}/>} {running?'PAUSE LINE':'RESUME LINE'}</button><label><select value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value=".5">0.5×</option><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><button onClick={()=>setDefective(v=>!v)} className={defective?'active-tool':''}><Zap size={13}/> {defective?'DEFECT ON':'DEFECT OFF'}</button><button onClick={()=>setFault(v=>!v)} className={fault?'danger-tool':''}><Bell size={13}/> {fault?'CLEAR FAULT':'FUTURE ALERT'}</button></div>
       <div className="twin-brand-plaque"><span>♛</span><div><b>Digital Queen</b><small>Next-Gen Smart Manufacturing</small><em>Smarter · Faster · Zero Defect</em></div></div>
+    </div>
+    <div className="twin-process-guide">
+      <div className="process-guide-heading"><b>PRODUCTION FLOW</b><span>SELECT A STATION TO INSPECT</span></div>
+      <div className="process-guide-steps">{machines.map((m,i)=><React.Fragment key={m.id}><button className={selected.id===m.id?'active':''} onClick={()=>setSelected(m)}><small>0{i+1}</small><b>{m.id}</b><span>{m.name}</span></button>{i<machines.length-1&&<i className="process-arrow">→</i>}</React.Fragment>)}</div>
+      <div className="process-guide-legend"><span className="pass">● PASS → Green output</span><span className="reject">● REJECT → Red side lane / reject bin</span><span>Defect simulation: <b>{defective?'ON':'OFF'}</b></span></div>
     </div>
     <div className="twin-lower">
       <div className="station-list"><div className="twin-panel-title"><b>ASSET REGISTER</b><span>4 STATIONS</span></div>{machines.map(m=><button key={m.id} onClick={()=>setSelected(m)} className={selected.id===m.id?'selected':''}><i style={{background:fault&&m.id==='CV-03'?'#ef686d':statusColor[m.state]}}/><span><b>{m.name}</b><small>{m.id} · {m.state.toUpperCase()}</small></span><em>›</em></button>)}</div>
