@@ -195,7 +195,7 @@ CORS_ALLOWED_ORIGINS=https://your-dashboard.example.com
 
 Generate the JWT secret with a cryptographically secure random generator, store it as a secret in the hosting provider and never commit it. Access tokens expire after 30 minutes. Email verification, password reset, refresh-token rotation and account recovery are not yet implemented.
 
-For local development, ForgeSight uses SQLite at `./forgesight.db`. SQLite on a typical Render service filesystem is ephemeral; use a managed PostgreSQL database for durable customer data. The app creates missing tables on first use for a fresh pilot install. Versioned Alembic migrations `0001_tenant_records` and `0002_human_review` are provided for controlled schema deployment; apply them from the repository root with `alembic -c backend/alembic.ini upgrade head` after setting `DATABASE_URL`. Tenant scoping and role checks are application-level and still need an independent security review before a paid production rollout.
+For local development, ForgeSight uses SQLite at `./forgesight.db`. SQLite on a typical Render service filesystem is ephemeral; use a managed PostgreSQL database for durable customer data. The app creates missing tables on first use for a fresh pilot install. Versioned Alembic migrations `0001_tenant_records`, `0002_human_review` and `0003_gateway_telemetry` are provided for controlled schema deployment; apply them from the repository root with `alembic -c backend/alembic.ini upgrade head` after setting `DATABASE_URL`. Tenant scoping and role checks are application-level and still need an independent security review before a paid production rollout.
 
 ## Before a paid customer deployment
 
