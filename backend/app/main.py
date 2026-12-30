@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.simulation import build_inspection_events, build_line_status
+from .simulation import build_inspection_events, build_line_status
 
 app = FastAPI(
     title="ForgeSight API",
