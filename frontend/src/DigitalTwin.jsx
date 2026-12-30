@@ -146,7 +146,7 @@ function RobotArm({speed=1,running=true}) {
       const active=phase>=5.35&&phase<7.95
       placedBox.current.visible=active
       if(phase<5.35)placedBox.current.position.set(1.15,-.07,1.55)
-      else if(active)placedBox.current.position.x=Math.min(7.7,placedBox.current.position.x+delta*.24*speed)
+      else if(active&&running)placedBox.current.position.x=Math.min(7.7,placedBox.current.position.x+delta*.24*speed)
     }
   })
   return <group position={[0,.72,0]}>
