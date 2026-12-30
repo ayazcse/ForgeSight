@@ -55,7 +55,7 @@ function Machine({ item, onSelect, active, fault, speed, running, defective, onB
     {robot && <>
       <mesh position={[0,.34,0]} castShadow><cylinderGeometry args={[.5,.56,.35,32]}/><meshStandardMaterial color="#e3a33f" metalness={.75} roughness={.25}/></mesh>
       <Box position={[0,.58,0]} size={[.82,.12,.82]} color="#26394b"/>
-      <Box position={[1.15,.18,.68]} size={[.82,.12,.72]} color="#33495c"/><Box position={[1.15,.25,.68]} size={[.72,.025,.62]} color="#d5a047"/><RobotArm speed={speed} running={running} defective={defective} onBoxStatus={onBoxStatus}/>
+      <Box position={[-.62,-.23,.95]} size={[.92,.1,.82]} color="#33495c"/><Box position={[-.62,-.17,.95]} size={[.82,.025,.72]} color="#d5a047"/><RobotArm speed={speed} running={running} defective={defective} onBoxStatus={onBoxStatus}/>
       <Box position={[0,1.75,0]} size={[1.15,.22,1.05]} color="#60778a"/>
       <Box position={[0,1.89,0]} size={[.8,.08,.75]} color="#d5a047"/>
       <Box position={[0,1.04,.52]} size={[.52,.36,.04]} color="#101d2a" metalness={.2}/>
@@ -178,8 +178,8 @@ function VehicleBody({ paint = '#c8d5df', ev = false }) {
 }
 function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
   const elapsed=useRef(0)
-  const lastDeliveryCycle=useRef(-1), lastDecisionCycle=useRef(-1), boxTag=useRef(null)
-  const upperLink=useRef(), lowerLink=useRef(), elbowJoint=useRef(), wrist=useRef(), gripper=useRef(), payload=useRef(), placedBoxes=useRef([]), boxTags=useRef([])
+  const lastPickupCycle=useRef(-1), lastReleaseCycle=useRef(-1)
+  const upperLink=useRef(), lowerLink=useRef(), elbowJoint=useRef(), wrist=useRef(), gripper=useRef(), vehicleRefs=useRef([]), vehicleTags=useRef([])
   const start = useMemo(()=>new THREE.Vector3(0,1.18,0),[])
   const elbow = useMemo(()=>new THREE.Vector3(),[])
   const end = useMemo(()=>new THREE.Vector3(),[])
@@ -218,28 +218,33 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
       gripper.current.children[0].position.x=-spread
       gripper.current.children[1].position.x=spread
     }
-    if(payload.current){
-      const attached=phase>=2.05&&phase<5.35
-      const delivered=phase>=5.35
-      payload.current.visible=!delivered
-      if(attached)payload.current.position.set(x,y-.23,z)
-      else payload.current.position.set(-.62,-.52,.95)
-    }
     const cycle=Math.floor(elapsed.current/8)
-    if(phase>=5.35&&lastDeliveryCycle.current!==cycle){
-      lastDeliveryCycle.current=cycle
-      const slot=cycle%3
-      const box=placedBoxes.current[slot]
-      if(box){
-        box.position.set(1.15,-.07,1.55)
-        box.visible=true
-        box.userData={cycle,defectiveAtPickup:defective,decided:false,status:'QUEUED'}
-        onBoxStatus('BODY-IN-WHITE')
-      }
+    const slot=cycle%3
+    const activeVehicle=vehicleRefs.current[slot]
+    // The same vehicle mesh is staged, gripped, carried and released onto the conveyor.
+    if(activeVehicle&&phase<1&&lastPickupCycle.current!==cycle){
+      lastPickupCycle.current=cycle
+      activeVehicle.position.set(-.62,-.52,.95)
+      activeVehicle.visible=true
+      activeVehicle.userData={cycle,defectiveAtPickup:defective,decided:false,onConveyor:false,stage:'PICKUP READY',status:'PICKUP READY'}
+      onBoxStatus('PICKUP READY')
     }
-    placedBoxes.current.forEach((vehicle,index)=>{
+    if(activeVehicle&&phase>=2.05&&phase<5.35&&activeVehicle.visible&&!activeVehicle.userData.onConveyor){
+      activeVehicle.position.set(x,y-.23,z)
+      activeVehicle.userData.stage='ROBOT TRANSFER'
+      activeVehicle.userData.status='ROBOT TRANSFER'
+    }
+    if(activeVehicle&&phase>=5.35&&lastReleaseCycle.current!==cycle&&activeVehicle.visible){
+      lastReleaseCycle.current=cycle
+      activeVehicle.position.set(1.15,.02,1.55)
+      activeVehicle.userData.onConveyor=true
+      activeVehicle.userData.stage='BODY-IN-WHITE'
+      activeVehicle.userData.status='BODY-IN-WHITE'
+      onBoxStatus('BODY-IN-WHITE')
+    }
+    vehicleRefs.current.forEach((vehicle,index)=>{
       if(!vehicle||!vehicle.visible)return
-      if(running){
+      if(running&&vehicle.userData.onConveyor){
         vehicle.position.x+=delta*.8*speed
         const x=vehicle.position.x
         const milestones=[
@@ -251,9 +256,9 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
         milestones.forEach(mark=>{if(x>=mark.at)stage=mark.stage})
         if(vehicle.userData.stage!==stage){
           vehicle.userData.stage=stage
+          vehicle.userData.status=stage
           onBoxStatus(stage)
         }
-        // Final quality disposition occurs only at the end-of-line inspection gate.
         if(x>=10.55&&!vehicle.userData.decided){
           vehicle.userData.decided=true
           vehicle.userData.status=vehicle.userData.defectiveAtPickup?'REWORK HOLD':'PASSED'
@@ -266,9 +271,9 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
           if(!rejected)onBoxStatus('FINISHED VEHICLE')
         }
       }
-      const tag=boxTags.current[index]
+      const tag=vehicleTags.current[index]
       if(tag){
-        const status=vehicle.userData.status||vehicle.userData.stage||'BODY-IN-WHITE'
+        const status=vehicle.userData.status||'PICKUP READY'
         tag.className='twin-part-label '+(status==='REWORK HOLD'?'reject':status==='PASSED'?'pass':'queued')
         tag.innerHTML=`CAR-${String((vehicle.userData.cycle||0)+1).padStart(2,'0')} <b>${status}</b>`
       }
@@ -286,10 +291,9 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
       <mesh position={[.17,-.13,0]} castShadow><boxGeometry args={[.09,.28,.12]}/><meshStandardMaterial color="#d9e3eb" metalness={.86}/></mesh>
       <mesh position={[0,-.025,0]}><boxGeometry args={[.28,.08,.2]}/><meshStandardMaterial color="#344d62" metalness={.8}/></mesh>
     </group>
-    <group ref={payload}><VehicleBody paint="#aebdca"/></group>
-    {Array.from({length:3},(_,index)=><group key={index} ref={node=>{placedBoxes.current[index]=node}} visible={false} position={[1.15,-.07,1.55]}>
-      <VehicleBody paint={index===1?'#d6e0e8':'#aebdca'}/>
-      <Html position={[0,.62,0]} center distanceFactor={7} style={{pointerEvents:'none'}}><div ref={node=>{boxTags.current[index]=node}} className="twin-part-label queued">CAR-0{index+1} <b>QUEUED</b></div></Html>
+    {Array.from({length:3},(_,index)=><group key={index} ref={node=>{vehicleRefs.current[index]=node}} visible={false} position={[-.62,-.52,.95]}>
+      <VehicleBody paint={index===1?'#d6e0e8':'#aebdca'} ev={index===1}/>
+      <Html position={[0,.62,0]} center distanceFactor={7} style={{pointerEvents:'none'}}><div ref={node=>{vehicleTags.current[index]=node}} className="twin-part-label queued">CAR-0{index+1} <b>PICKUP READY</b></div></Html>
     </group>)}
     <Html position={[.2,2.35,1.25]} center distanceFactor={8} style={{pointerEvents:'none'}}><div className="twin-machine-logo">BODY-IN-WHITE · WELD CELL</div></Html>
   </group>
