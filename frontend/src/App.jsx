@@ -127,7 +127,10 @@ export default function App() {
       <div className="sidebar-bottom"><div className="operator"><div className="operator-avatar">FS</div><div><b>ForgeSight Demo</b><small>Plant operator</small></div><span>•••</span></div><div className="build-tag">PLATFORM BUILD <b>0.6.0</b></div></div>
     </aside>
     <section className="main-area">
-      <header className="topbar"><div className="breadcrumb">Operations <span>/</span> <b>Overview</b></div><div className="top-actions"><div className={'connection '+health}><Wifi size={14}/>{health==='online'?'API CONNECTED':health==='demo'?'DEMO DATA':'CONNECTING'}</div><span className="top-date">SHIFT A · SIMULATION</span><AuthPanel accessToken={accessToken} onAuthenticated={token=>{sessionStorage.setItem('forgesight_access_token',token);setAccessToken(token)}} onSignOut={()=>{sessionStorage.removeItem('forgesight_access_token');setAccessToken('')}}/></div></header>
+      <header className="topbar">
+        <a className="topbar-brand" href="#overview" aria-label="ForgeSight home"><span className="brand-mark"><Factory size={18}/></span><span><b>FORGE<span>SIGHT</span></b><small>INDUSTRIAL INTELLIGENCE</small></span></a>
+        <nav className="top-nav" aria-label="Main navigation"><a href="#overview">Overview</a><a href="#production-line">Digital twin</a><a href="#quality-inspection">Inspection</a><a href="#analytics">Analytics</a><a href="#configuration">Settings</a></nav>
+        <div className="top-actions"><div className="breadcrumb">Operations <span>/</span> <b>Overview</b></div><div className={'connection '+health}><Wifi size={14}/>{health==='online'?'API CONNECTED':health==='demo'?'DEMO DATA':'CONNECTING'}</div><span className="top-date">SHIFT A · SIMULATION</span><AuthPanel accessToken={accessToken} onAuthenticated={token=>{sessionStorage.setItem('forgesight_access_token',token);setAccessToken(token)}} onSignOut={()=>{sessionStorage.removeItem('forgesight_access_token');setAccessToken('')}}/></div></header>
       <div className="content" id="overview">
         <div className="page-heading"><div><div className="eyebrow">FACTORY PERFORMANCE <span>•</span> SIMULATION DATA</div><h1>Production overview</h1><p>Demonstration metrics from a simulated press line. Connect validated plant data before operational use.</p></div><button className="outline-btn" onClick={() => downloadReport(stats, events)}><ArrowUpRight size={15}/> Export CSV</button></div>
         <div className="metric-grid">
@@ -158,7 +161,7 @@ export default function App() {
             <div className="health-note"><span className="live-dot"/>{health==='online'?'API reachable · line and inspection values remain simulated':'API unavailable · showing fallback demo values'}</div>
           </section>
         </div>
-        <footer>FORGESIGHT INDUSTRIAL INTELLIGENCE <span>SIMULATION ENVIRONMENT · NOT CONNECTED TO PHYSICAL EQUIPMENT</span></footer>
+        <footer className="site-footer"><div className="footer-brand"><span className="brand-mark"><Factory size={16}/></span><div><b>FORGE<span>SIGHT</span></b><small>Industrial Intelligence Platform</small></div></div><div className="footer-links"><a href="#overview">Overview</a><a href="#production-line">Digital twin</a><a href="#quality-inspection">Inspection</a><a href="#analytics">Analytics</a></div><div className="footer-meta"><span>SIMULATION ENVIRONMENT · NOT CONNECTED TO PHYSICAL EQUIPMENT</span><small>© 2026 ForgeSight · Prototype interface</small></div></footer>
       </div>
     </section>
   </main>
