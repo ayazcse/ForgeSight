@@ -41,21 +41,16 @@ function Machine({ item, onSelect, active, fault, speed, running, defective, onB
     <Box position={[0,1.28,-.67]} size={[1.72,.18,.18]} color="#8799a9"/>
     <Box position={[0,1.28,.67]} size={[1.72,.18,.18]} color="#8799a9"/>
     {press && <>
-      <Box position={[-.61,1.38,0]} size={[.32,2.15,.32]} color="#d3dce3"/>
-      <Box position={[.61,1.38,0]} size={[.32,2.15,.32]} color="#d3dce3"/>
-      <Box position={[0,2.43,0]} size={[1.72,.32,1.55]} color="#bac7d1"/>
-      <Box position={[0,2.66,0]} size={[1.48,.14,1.3]} color="#526a7e"/>
-      <Box position={[0,2.12,.02]} size={[1.08,.62,1.05]} color="#26394c"/>
-      <Box position={[0,1.73,.57]} size={[.82,.34,.035]} color="#07131f" metalness={.2}/>
-      <Box position={[0,1.68,.6]} size={[.34,.16,.018]} color="#132c3c" metalness={.2}/>
-      <Box position={[0,1.02,.03]} size={[.92,.12,.72]} color="#e3a33f"/>
-      <Box position={[0,.74,.03]} size={[.5,.42,.42]} color="#d5dfe6"/>
-      <Box position={[0,.53,.03]} size={[.92,.12,.8]} color="#e3a33f"/>
-      <Box position={[-.89,.2,0]} size={[.08,.1,.08]} color="#e0a53f"/>
-      {[[-.76,2.05,.11],[.76,2.05,.11],[-.76,.26,.11],[.76,.26,.11]].map((p,i)=><Bolt key={i} position={p}/>)}
-      <Box position={[0,2.46,.8]} size={[.92,.36,.06]} color="#0a1724" metalness={.2}/>
-      <Html position={[0,2.46,.85]} center distanceFactor={7} style={{pointerEvents:'none'}}><div className="twin-machine-logo">FORGESIGHT · AUTOMOTIVE</div></Html>
-      <pointLight position={[0,1.1,.25]} color="#ff9c32" intensity={3.5} distance={2.2}/>
+      <Box position={[-.72,1.25,0]} size={[.16,2.05,.16]} color="#c0ccd5"/>
+      <Box position={[.72,1.25,0]} size={[.16,2.05,.16]} color="#c0ccd5"/>
+      <Box position={[0,2.28,0]} size={[1.7,.2,1.35]} color="#526b7e"/>
+      <Box position={[0,1.88,0]} size={[1.15,.34,.9]} color="#d5a047"/>
+      <Box position={[0,1.64,.05]} size={[.78,.22,.62]} color="#26394c"/>
+      <mesh position={[0,1.67,.38]} rotation={[Math.PI/2,0,0]}><cylinderGeometry args={[.19,.19,.1,24]}/><meshStandardMaterial color="#aebdca" metalness={.85}/></mesh>
+      {[-.38,.38].map(x=><mesh key={x} position={[x,1.68,.38]} rotation={[0,0,Math.PI/2]}><cylinderGeometry args={[.12,.12,.18,20]}/><meshStandardMaterial color="#d6e0e8" metalness={.9}/></mesh>)}
+      <Box position={[0,.42,0]} size={[1.25,.12,.95]} color="#e3a33f"/>
+      <Box position={[0,.2,0]} size={[1.5,.12,1.15]} color="#26394c"/>
+      <Html position={[0,2.48,.74]} center distanceFactor={7} style={{pointerEvents:'none'}}><div className="twin-machine-logo">ENGINE MARRIAGE CELL</div></Html>
     </>}
     {robot && <>
       <mesh position={[0,.34,0]} castShadow><cylinderGeometry args={[.5,.56,.35,32]}/><meshStandardMaterial color="#e3a33f" metalness={.75} roughness={.25}/></mesh>
