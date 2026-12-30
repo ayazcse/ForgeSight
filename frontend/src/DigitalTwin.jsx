@@ -270,6 +270,7 @@ function VehicleFlow({running,speed,defective,onBoxStatus=()=>{}}) {
         }
         return
       }
+      if(!vehicle.userData.decided) vehicle.userData.defectiveAtPickup=defective&&(index%4===0)
       if(running) vehicle.position.x+=delta*.86*speed
       const x=vehicle.position.x
       const marks=[
