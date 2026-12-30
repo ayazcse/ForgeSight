@@ -1,9 +1,14 @@
-"""Safe image-upload validation and CV inference hand-off.
+"""Image validation and optional MobileNetV3 inference adapter.
 
-This module deliberately does not fabricate defect predictions. A trained model
-must be registered before the API can return real detections.
+The API never manufactures defect predictions. A checkpoint must be trained on a
+documented, representative dataset and explicitly configured with
+FORGESIGHT_MODEL_PATH before inference is enabled.
 """
+from functools import lru_cache
 from hashlib import sha256
+from io import BytesIO
+import os
+from pathlib import Path
 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 SUPPORTED_FORMATS = {
@@ -19,7 +24,7 @@ MAGIC_BYTES = {
 
 
 def inspect_image_upload(filename: str, content_type: str, contents: bytes) -> dict:
-    """Validate declared and actual image format; return honest model readiness."""
+    """Validate the declared and actual image type and return integrity metadata."""
     if not contents:
         raise ValueError("The uploaded image is empty.")
     if len(contents) > MAX_IMAGE_BYTES:
@@ -46,7 +51,116 @@ def inspect_image_upload(filename: str, content_type: str, contents: bytes) -> d
         "inspection": {
             "status": "awaiting_model",
             "model_configured": False,
-            "detections": [],
-            "message": "Image validated. A trained defect-detection model is not configured yet; no prediction was made.",
+            "task_type": "image_classification",
+            "prediction": None,
+            "confidence": None,
+            "decision": "NOT_EVALUATED",
+            "requires_human_review": True,
+            "message": "Image validated. No trained model is configured; no prediction was made.",
         },
+    }
+
+
+@lru_cache(maxsize=2)
+def _load_classifier(model_path: str, modified_ns: int):
+    """Load a trusted operator-provided checkpoint once per file version."""
+    try:
+        import torch
+        from torch import nn
+        from torchvision import models, transforms
+    except ImportError as exc:
+        raise RuntimeError(
+            "A model checkpoint is configured, but PyTorch, Torchvision and Pillow "
+            "are not installed. Install the optional training/runtime dependencies."
+        ) from exc
+
+    checkpoint = torch.load(model_path, map_location="cpu", weights_only=True)
+    if not isinstance(checkpoint, dict):
+        raise RuntimeError("The configured model checkpoint has an invalid format.")
+    class_names = checkpoint.get("class_names")
+    state_dict = checkpoint.get("state_dict")
+    if not isinstance(class_names, list) or len(class_names) < 2 or not isinstance(state_dict, dict):
+        raise RuntimeError("The model checkpoint is missing class_names or state_dict.")
+
+    model = models.mobilenet_v3_small(weights=None)
+    model.classifier[-1] = nn.Linear(model.classifier[-1].in_features, len(class_names))
+    model.load_state_dict(state_dict)
+    model.eval()
+
+    image_size = int(checkpoint.get("image_size", 224))
+    normalization = checkpoint.get("normalization") or {}
+    mean = normalization.get("mean", [0.485, 0.456, 0.406])
+    std = normalization.get("std", [0.229, 0.224, 0.225])
+    if image_size < 32 or len(mean) != 3 or len(std) != 3:
+        raise RuntimeError("The model checkpoint has invalid preprocessing metadata.")
+
+    preprocess = transforms.Compose([
+        transforms.Resize((image_size, image_size)),
+        transforms.ToTensor(),
+        transforms.Normalize(mean=mean, std=std),
+    ])
+    return torch, model, class_names, preprocess, checkpoint.get("model_name", "mobilenet_v3_small")
+
+
+def predict_image(contents: bytes) -> dict | None:
+    """Run classification when an explicit, compatible model checkpoint is present.
+
+    A classifier result is advisory only. Every result remains subject to human
+    review; this adapter does not claim object localization or pixel segmentation.
+    """
+    configured_path = os.getenv("FORGESIGHT_MODEL_PATH", "").strip()
+    if not configured_path:
+        return None
+
+    model_file = Path(configured_path).expanduser()
+    if not model_file.is_file():
+        raise RuntimeError("FORGESIGHT_MODEL_PATH is set, but the checkpoint file does not exist.")
+
+    try:
+        from PIL import Image, UnidentifiedImageError
+    except ImportError as exc:
+        raise RuntimeError("Pillow is required for model inference but is not installed.") from exc
+
+    try:
+        with Image.open(BytesIO(contents)) as source:
+            image = source.convert("RGB")
+    except (UnidentifiedImageError, OSError) as exc:
+        raise ValueError("The uploaded bytes are not a decodable image.") from exc
+
+    torch, model, class_names, preprocess, model_name = _load_classifier(
+        str(model_file.resolve()), model_file.stat().st_mtime_ns
+    )
+    tensor = preprocess(image).unsqueeze(0)
+    with torch.inference_mode():
+        probabilities = torch.softmax(model(tensor), dim=1)[0]
+        confidence, class_index = probabilities.max(dim=0)
+
+    label = class_names[int(class_index.item())]
+    score = float(confidence.item())
+    threshold = float(os.getenv("FORGESIGHT_MODEL_CONFIDENCE_THRESHOLD", "0.85"))
+    threshold = min(0.99, max(0.50, threshold))
+    normal_labels = {"good", "normal", "pass", "ok", "no_defect", "no defect"}
+    is_normal = label.strip().lower() in normal_labels
+
+    if score < threshold:
+        decision = "REVIEW"
+    elif is_normal:
+        decision = "PASS_CANDIDATE"
+    else:
+        decision = "REJECT_CANDIDATE"
+
+    return {
+        "status": "prediction_available",
+        "model_configured": True,
+        "model_name": model_name,
+        "task_type": "image_classification",
+        "prediction": label,
+        "confidence": round(score, 5),
+        "confidence_threshold": threshold,
+        "decision": decision,
+        "requires_human_review": True,
+        "message": (
+            "Classifier output is advisory. Verify the part using an approved "
+            "inspection procedure before accepting or rejecting it."
+        ),
     }
