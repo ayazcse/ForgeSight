@@ -193,17 +193,18 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
   }
   useFrame((_,delta)=>{
     if(running) elapsed.current += delta*speed
-    const phase=elapsed.current%8
+    const taktSeconds=3600/42/speed
+    const phase=elapsed.current%taktSeconds
     const mix=(a,b,t)=>THREE.MathUtils.lerp(a,b,THREE.MathUtils.clamp(t,0,1))
     let x=-.62,y=1.35,z=.95,grip=0
     if(phase<1){x=-.62;y=1.35;z=.95}
-    else if(phase<1.55){const t=(phase-1)/.55;y=mix(1.35,-.29,t);grip=t}
-    else if(phase<2.05){y=-.29;grip=1}
-    else if(phase<3.05){const t=(phase-2.05)/1;y=mix(-.29,.15,t);grip=1-t}
+    else if(phase<1.55){const t=(phase-1)/.55;y=mix(1.35,-.397,t);grip=t}
+    else if(phase<2.05){y=-.397;grip=1}
+    else if(phase<3.05){const t=(phase-2.05)/1;y=mix(-.397,.25,t);grip=1-t}
     else if(phase<4.55){const t=(phase-3.05)/1.5;x=mix(-.62,1.15,t);y=.15;z=mix(.95,1.55,t)}
-    else if(phase<5.35){x=1.15;y=.15;z=1.55;grip=1-(phase-4.55)/.8}
+    else if(phase<5.35){x=1.15;y=.25;z=1.55;grip=1-(phase-4.55)/.8}
     else if(phase<5.9){x=1.15;y=.15;z=1.55;grip=0}
-    else if(phase<7.05){const t=(phase-5.9)/1.15;x=mix(1.15,-.62,t);y=mix(.15,1.35,t);z=mix(1.55,.95,t)}
+    else if(phase<7.05){const t=(phase-5.9)/1.15;x=mix(1.15,-.62,t);y=mix(.25,1.35,t);z=mix(1.55,.95,t)}
     else {x=-.62;y=1.35;z=.95}
     end.set(x,y,z)
     elbow.set(x*.46,1.48,z*.42)
@@ -218,13 +219,13 @@ function RobotArm({speed=1,running=true,defective=false,onBoxStatus=()=>{}}) {
       gripper.current.children[0].position.x=-spread
       gripper.current.children[1].position.x=spread
     }
-    const cycle=Math.floor(elapsed.current/8)
+    const cycle=Math.floor(elapsed.current/taktSeconds)
     const slot=cycle%3
     const activeVehicle=vehicleRefs.current[slot]
     // The same vehicle mesh is staged, gripped, carried and released onto the conveyor.
     if(activeVehicle&&phase<1&&lastPickupCycle.current!==cycle){
       lastPickupCycle.current=cycle
-      activeVehicle.position.set(-.62,-.52,.95)
+      activeVehicle.position.set(-.62,-.627,.95)
       activeVehicle.visible=true
       activeVehicle.userData={cycle,defectiveAtPickup:defective,decided:false,onConveyor:false,stage:'PICKUP READY',status:'PICKUP READY'}
       onBoxStatus('PICKUP READY')
