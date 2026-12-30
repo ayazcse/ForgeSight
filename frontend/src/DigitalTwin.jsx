@@ -237,10 +237,11 @@ function RobotArm({speed=1,running=true}) {
 }
 
 function VehicleFlow({running,speed,defective,onBoxStatus=()=>{}}) {
-  const count=14
-  const lineStart=.15
+  // Ten vehicles are staged from the upstream queue through final inspection.
+  const count=10
+  const lineStart=-1.5
+  const pitch=1.25
   const lineEnd=12.3
-  const pitch=(lineEnd-lineStart)/count
   const vehicles=useRef([])
   const tags=useRef([])
   useFrame((_,rawDelta)=>{
@@ -248,6 +249,14 @@ function VehicleFlow({running,speed,defective,onBoxStatus=()=>{}}) {
     vehicles.current.forEach((vehicle,index)=>{
       if(!vehicle)return
       const tag=tags.current[index]
+      if(!vehicle.userData.initialized){
+        vehicle.userData.initialized=true
+        vehicle.userData.cycle=1
+        vehicle.userData.defectiveAtPickup=defective&&(index%4===0)
+        vehicle.userData.decided=false
+        vehicle.userData.stage='BODY-IN-WHITE'
+        vehicle.userData.status='BODY-IN-WHITE'
+      }
       if(!vehicle.visible){
         vehicle.userData.wait=(vehicle.userData.wait||0)-delta
         if(vehicle.userData.wait<=0){
@@ -258,7 +267,6 @@ function VehicleFlow({running,speed,defective,onBoxStatus=()=>{}}) {
           vehicle.userData.decided=false
           vehicle.userData.stage='BODY-IN-WHITE'
           vehicle.userData.status='BODY-IN-WHITE'
-          if(tag)tag.innerHTML=`CAR-${String(index+1).padStart(2,'0')} <b>BODY-IN-WHITE</b>`
         }
         return
       }
@@ -271,25 +279,27 @@ function VehicleFlow({running,speed,defective,onBoxStatus=()=>{}}) {
       ]
       let stage='BODY-IN-WHITE'
       marks.forEach(mark=>{if(x>=mark.at)stage=mark.stage})
-      if(vehicle.userData.stage!==stage){
+      if(!vehicle.userData.decided&&vehicle.userData.stage!==stage){
         vehicle.userData.stage=stage
         vehicle.userData.status=stage
-        onBoxStatus(stage)
       }
       if(x>=10.55&&!vehicle.userData.decided){
         vehicle.userData.decided=true
         vehicle.userData.status=vehicle.userData.defectiveAtPickup?'REWORK HOLD':'PASSED'
+        vehicle.userData.stage=vehicle.userData.status
         onBoxStatus(vehicle.userData.status)
       }
       const rejected=vehicle.userData.status==='REWORK HOLD'
       vehicle.position.z=THREE.MathUtils.damp(vehicle.position.z,rejected?4.17:1.62,5,delta)
       if(tag){
         const status=vehicle.userData.status||'BODY-IN-WHITE'
-        const text=`CAR-${String(index+1).padStart(2,'0')} <b>${status}</b>`
-        if(tag.dataset.status!==text){
-          tag.dataset.status=text
-          tag.innerHTML=text
-          tag.className='twin-part-label '+(status==='REWORK HOLD'?'reject':status==='PASSED'?'pass':'queued')
+        const label='CAR-'+String(index+1).padStart(2,'0')
+        const tone=status==='REWORK HOLD'?'reject':status==='PASSED'?'pass':status==='FINAL QUALITY GATE'?'qc':'queued'
+        if(tag.dataset.label!==label||tag.dataset.tone!==tone){
+          tag.dataset.label=label
+          tag.dataset.tone=tone
+          tag.textContent=label
+          tag.className='twin-part-label '+tone
         }
       }
       if(x>=lineEnd){
@@ -302,8 +312,9 @@ function VehicleFlow({running,speed,defective,onBoxStatus=()=>{}}) {
   return <group position={[-5.1,.72,-1.62]}>
     {Array.from({length:count},(_,index)=><group key={index} ref={node=>{vehicles.current[index]=node}} visible position={[lineStart+pitch*index,.02,1.62]} scale={.62}>
       <VehicleBody paint={['#dce6ee','#148eaa','#b5bec8','#a83e4d','#d5a04a'][index%5]} ev={index%3===1}/>
-      <Html position={[0,.64,0]} center distanceFactor={8} style={{pointerEvents:'none'}}><div ref={node=>{tags.current[index]=node}} className="twin-part-label queued">CAR-{String(index+1).padStart(2,'0')} <b>BODY-IN-WHITE</b></div></Html>
+      <Html position={[0,.64,0]} center distanceFactor={12} style={{pointerEvents:'none'}}><div ref={node=>{tags.current[index]=node}} className="twin-part-label queued">CAR-{String(index+1).padStart(2,'0')}</div></Html>
     </group>)}
+    <Html position={[-1.35,1.45,1.62]} center distanceFactor={10} style={{pointerEvents:'none'}}><div className="twin-machine-logo">UPSTREAM VEHICLE QUEUE · 10 UNITS</div></Html>
   </group>
 }
 function Conveyor({running,speed,defective}) {
