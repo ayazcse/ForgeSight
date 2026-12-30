@@ -1,6 +1,6 @@
 # Automotive 3D Asset Pipeline
 
-ForgeSight currently uses procedural Three.js geometry for its vehicle and production-cell demonstration. This is intentionally labelled as a prototype model; no customer CAD or licensed OEM vehicle mesh is bundled.
+ForgeSight now includes an optimized, embedded-buffer glTF vehicle asset at `frontend/public/assets/automotive/vehicle-body.gltf`. The digital twin loads this model for the moving vehicle instances and retains the procedural Three.js vehicle as a loading fallback. The included asset is generated demonstration geometry—not customer CAD or licensed OEM engineering geometry. Production-cell models remain procedural Three.js geometry.
 
 ## Asset targets
 
@@ -33,6 +33,7 @@ ForgeSight currently uses procedural Three.js geometry for its vehicle and produ
 
 ## Integration checklist
 
+- [x] A generated demonstration glTF vehicle asset is committed and loaded by the 3D scene.
 - [ ] Customer-approved source files and licence recorded.
 - [ ] GLB reviewed for hidden geometry and metadata leakage.
 - [ ] Scale/orientation and contact points checked in the live scene.
