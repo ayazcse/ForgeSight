@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .auth import Actor, get_current_actor, require_roles, write_audit
+from .auth import Actor, get_current_actor, require_roles, utc_iso, write_audit
 from .database import get_db
 from .models import GatewayCredential, TelemetryRecord
 
@@ -94,7 +94,7 @@ def create_gateway_key(
         "name": credential.name,
         "key_prefix": credential.key_prefix,
         "api_key": secret,
-        "created_at": credential.created_at.isoformat(),
+        "created_at": utc_iso(credential.created_at),
         "warning": "Copy this key now. It is shown only once and cannot be recovered.",
     }
 
@@ -115,9 +115,9 @@ def list_gateway_keys(
                 "id": row.id,
                 "name": row.name,
                 "key_prefix": row.key_prefix,
-                "created_at": row.created_at.isoformat(),
-                "last_used_at": row.last_used_at.isoformat() if row.last_used_at else None,
-                "revoked_at": row.revoked_at.isoformat() if row.revoked_at else None,
+                "created_at": utc_iso(row.created_at),
+                "last_used_at": utc_iso(row.last_used_at),
+                "revoked_at": utc_iso(row.revoked_at),
                 "active": row.revoked_at is None,
             }
             for row in rows
@@ -169,6 +169,7 @@ def ingest_telemetry(
         raise HTTPException(status_code=422, detail="occurred_at must include a timezone offset.")
     if occurred_at > datetime.now(timezone.utc):
         raise HTTPException(status_code=422, detail="occurred_at cannot be in the future.")
+    occurred_at = occurred_at.astimezone(timezone.utc)
 
     existing = db.scalar(select(TelemetryRecord).where(
         TelemetryRecord.organization_id == credential.organization_id,
@@ -232,8 +233,8 @@ def latest_telemetry(
                 "value": row.value,
                 "unit": row.unit,
                 "source_id": row.source_id,
-                "occurred_at": row.occurred_at.isoformat(),
-                "received_at": row.received_at.isoformat(),
+                "occurred_at": utc_iso(row.occurred_at),
+                "received_at": utc_iso(row.received_at),
             }
             for row in items
         ],
