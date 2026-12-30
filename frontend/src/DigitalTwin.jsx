@@ -23,7 +23,7 @@ function Box({ position, size, color = '#71879a', metalness = .65, roughness = .
 function Bolt({ position, color = '#d7e2ea' }) {
   return <mesh position={position} castShadow><cylinderGeometry args={[.035,.035,.018,12]}/><meshStandardMaterial color={color} metalness={.9} roughness={.2}/></mesh>
 }
-function Machine({ item, onSelect, active, fault }) {
+function Machine({ item, onSelect, active, fault, speed }) {
   const pulse = useRef()
   useFrame(({ clock }) => { if (pulse.current) pulse.current.material.emissiveIntensity = .45 + Math.sin(clock.elapsedTime * 3) * .22 })
   const color = fault && item.id === 'CV-03' ? '#ef686d' : statusColor[item.state]
@@ -55,7 +55,7 @@ function Machine({ item, onSelect, active, fault }) {
     {robot && <>
       <mesh position={[0,.34,0]} castShadow><cylinderGeometry args={[.5,.56,.35,32]}/><meshStandardMaterial color="#e3a33f" metalness={.75} roughness={.25}/></mesh>
       <Box position={[0,.58,0]} size={[.82,.12,.82]} color="#26394b"/>
-      <Box position={[1.15,.18,.68]} size={[.82,.12,.72]} color="#33495c"/><Box position={[1.15,.25,.68]} size={[.72,.025,.62]} color="#d5a047"/><RobotArm speed={1}/>
+      <Box position={[1.15,.18,.68]} size={[.82,.12,.72]} color="#33495c"/><Box position={[1.15,.25,.68]} size={[.72,.025,.62]} color="#d5a047"/><RobotArm speed={speed}/>
       <Box position={[0,1.75,0]} size={[1.15,.22,1.05]} color="#60778a"/>
       <Box position={[0,1.89,0]} size={[.8,.08,.75]} color="#d5a047"/>
       <Box position={[0,1.04,.52]} size={[.52,.36,.04]} color="#101d2a" metalness={.2}/>
@@ -69,6 +69,10 @@ function Machine({ item, onSelect, active, fault }) {
       <Box position={[0,1.45,.55]} size={[.7,.46,.035]} color="#0b1927" metalness={.15}/>
       <Box position={[0,1.42,.59]} size={[.28,.08,.015]} color="#36d9d1" metalness={.1}/>
       <mesh position={[0,.72,.05]}><cylinderGeometry args={[.08,.08,.35,20]}/><meshBasicMaterial color="#34d9d1"/></mesh>
+      <Box position={[.86,.88,.12]} size={[.48,.12,.18]} color="#d5a047"/>
+      <Box position={[.98,.7,.12]} size={[.12,.38,.12]} color="#d5a047"/>
+      <mesh position={[.98,.52,.12]} rotation={[0,0,-.35]}><boxGeometry args={[.48,.07,.1]}/><meshStandardMaterial color="#e3a33f" metalness={.7}/></mesh>
+      <mesh position={[0,1.18,.42]}><sphereGeometry args={[.075,16,16]}/><meshBasicMaterial color="#ff5964"/></mesh>
       <pointLight position={[0,1.15,.4]} color="#27e2df" intensity={4.5} distance={2.4}/>
       <mesh position={[0,.52,.02]}><boxGeometry args={[.82,.025,.72]}/><meshBasicMaterial color="#2ce6e0" transparent opacity={.42}/></mesh>
     </>}
@@ -243,7 +247,7 @@ function Scene({running,speed,defective,fault,onSelect,selected}) {
     <Box position={[0,-.095,-3.55]} size={[16.8,.035,.055]} color="#25c9d2" metalness={0.25}/>
     <Conveyor running={running} speed={speed} defective={defective}/>
     <SafetyFence side={-1}/><SafetyFence side={1}/>
-    {machines.map(m=><Machine key={m.id} item={m} onSelect={onSelect} active={selected?.id===m.id} fault={fault}/>)}
+    {machines.map(m=><Machine key={m.id} item={m} onSelect={onSelect} active={selected?.id===m.id} fault={fault} speed={speed}/>)}
     <ContactShadows position={[0,-.31,0]} opacity={.48} scale={19} blur={2.8}/>
     <Environment preset="warehouse"/>
   </>
