@@ -45,6 +45,9 @@ jobs:
           overview = client.get("/api/v1/overview").json()
           assert overview["mode"] == "simulation"
           assert overview["metrics"]["production"] > 0
-          assert len(client.get("/api/v1/inspection/events").json()["items"]) == 3
+          events = client.get("/api/v1/inspection/events?limit=12").json()["items"]
+          assert len(events) == 12
+          assert all(item["simulated"] is True for item in events)
+          assert client.get("/api/v1/line/status").json()["mode"] == "simulation"
           print("ForgeSight API smoke tests passed.")
           PY
