@@ -1,4 +1,6 @@
 import pytest
+from io import BytesIO
+from PIL import Image
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -362,3 +364,20 @@ def test_cors_allows_gateway_telemetry_key_header():
     assert response.status_code == 200
     allowed = response.headers.get("access-control-allow-headers", "").lower()
     assert "x-forgesight-key" in allowed
+
+
+def test_rejects_header_only_fake_png():
+    response = client.post(
+        "/api/v1/inspection/image",
+        files={"file": ("part.png", b"\\x89PNG\\r\\n\\x1a\\n" + b"fake-png-payload", "image/png")},
+    )
+    assert response.status_code == 415
+
+
+def test_rejects_image_dimensions_over_limit():
+    oversized_dimensions = make_png(width=4097, height=10)
+    response = client.post(
+        "/api/v1/inspection/image",
+        files={"file": ("large.png", oversized_dimensions, "image/png")},
+    )
+    assert response.status_code == 415
