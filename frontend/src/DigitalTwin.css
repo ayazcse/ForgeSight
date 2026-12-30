@@ -140,3 +140,12 @@
  .twin-scene-layout:fullscreen .health-selected-asset,.twin-scene-layout.is-fullscreen .health-selected-asset{padding:8px;margin:7px 0}
  .twin-scene-layout:fullscreen .twin-brand-plaque,.twin-scene-layout.is-fullscreen .twin-brand-plaque{display:none}
 }
+
+
+.twin-box-tracker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 13px;border:1px solid #24465b;border-radius:7px;background:linear-gradient(110deg,#102638,#0b1b2a)}
+.twin-box-tracker .tracker-label{font:700 8px 'DM Mono';letter-spacing:.8px;color:#8da9bd}
+.twin-box-tracker strong{font:700 9px 'DM Mono';letter-spacing:.6px;padding:5px 9px;border-radius:4px;color:#c8d9e6;background:#1c3348;border:1px solid #3e586d}
+.twin-box-tracker strong.passed{color:#54e0b2;background:#10382f;border-color:#277e68}
+.twin-box-tracker strong.rejected{color:#ff9298;background:#411f2b;border-color:#8a3e4a}
+.twin-box-tracker small{font:8px 'DM Mono';color:#809bb0}
+@media(max-width:650px){.twin-box-tracker{gap:7px;margin:8px 0;padding:9px}.twin-box-tracker small{width:100%;line-height:1.4}}
