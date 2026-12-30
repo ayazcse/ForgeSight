@@ -1,15 +1,19 @@
-# ForgeSight
+# ForgeSight Automotive
 
-**Industrial quality, production intelligence and 3D factory simulation**
+**Automotive plant digital twin · Vehicle production simulation · Industrial operations intelligence**
 
-ForgeSight is an industrial software prototype for an automotive metal-part press and inspection line. It combines an interactive React Three Fiber digital twin, simulated production telemetry, a FastAPI service and an optional MobileNetV3 image-classification adapter.
+ForgeSight Automotive is a customer-demonstration and pilot-development platform for exploring a vehicle manufacturing plant in 3D. Its prototype workflow covers body-in-white handling, paint and surface inspection, powertrain assembly, final vehicle quality checks, vehicle-model work orders, simulated shift operations and industrial telemetry foundations.
+
+It combines an interactive React Three Fiber digital twin, a React operations workspace, a FastAPI backend, organization-scoped records, an authenticated read-only telemetry ingestion API and an optional MobileNetV3-Small image-classification adapter.
+
+**Commercial positioning:** portfolio / demonstration prototype suitable for discovery workshops and scoped, read-only pilot discussions. It is not yet a commissioned or certified production system.
 
 > **Operational boundary:** The supplied dashboard and line metrics are simulation data. No physical PLC, robot, camera, OPC UA server, MQTT broker or production equipment is connected. The platform is not approved for production control or unsupervised quality decisions.
 
 ## What is implemented
 
-- Spacious interactive 3D press-line scene with separated stations, selectable assets, machine-health panel, camera controls and moving sample parts.
-- Simulated part tracking with visible part IDs, PASS / REJECT candidates, a side reject lane and separate output zones.
+- Interactive 3D automotive plant scene with selectable production cells, a detailed low-poly vehicle body, camera controls and simulated vehicle movement.
+- Simulated vehicle-body tracking with visible IDs, quality-hold routing and finished-vehicle output zones.
 - Explicit simulation labels for line KPIs, asset telemetry and event records.
 - FastAPI health, readiness, line-status, inspection-event and image-upload endpoints.
 - Image type/size/signature validation and SHA-256 integrity metadata.
@@ -17,6 +21,17 @@ ForgeSight is an industrial software prototype for an automotive metal-part pres
 - Human-review-required classification output. The classifier does not provide object localization or pixel-level defect segmentation.
 - CSV export of the currently displayed demo metrics and inspection events.
 - CI checks for frontend build, backend tests and API smoke tests.
+
+## Automotive production scope
+
+- Body-in-white robotic handling / welding cell (simulation).
+- Paint shop and surface-inspection cell (simulation).
+- Powertrain marriage / assembly cell (simulation).
+- Final vehicle quality gate (simulation).
+- Sample vehicle catalogue: Astra City Hatchback, Eon Electric Sedan, Terra Urban SUV and Volt X Electric Crossover.
+- Product work orders, sample BOM/specification data, shift operations, downtime records and PDF reports.
+
+See [Customer Demo Walkthrough](docs/CUSTOMER_DEMO.md) and [Commercial Pilot Readiness](docs/PILOT_READINESS.md) before presenting or scoping a customer engagement.
 
 ## Current integration readiness
 
@@ -214,4 +229,4 @@ For local development, ForgeSight uses SQLite at `./forgesight.db`. SQLite on a 
 5. Complete cybersecurity, load, reliability, recovery and customer-site acceptance tests.
 6. Keep production control interlocked and under the customer's approved safety engineering process. Do not enable autonomous machine actions from a demo classifier.
 
-**Commercial status:** ForgeSight is a portfolio / pilot-development prototype, not a 100% production-ready or certified industrial product. A paid customer rollout requires the integrations and evidence above.
+**Commercial status:** ForgeSight Automotive is a portfolio / customer-demonstration prototype. A scoped paid discovery or read-only pilot can be proposed with explicit boundaries and customer acceptance criteria. It must not be represented as production-ready, certified, connected to physical factory equipment or running validated AI until the relevant integrations and evidence are complete.
