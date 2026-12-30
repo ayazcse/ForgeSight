@@ -349,6 +349,7 @@ function MaintenanceIntelligence({ items, telemetry, fault }) {
         <div className="maintenance-meter"><i style={{width:item.score+'%'}}/></div>
         <div className="maintenance-readings"><span>{item.temperature.toFixed(1)} °C</span><span>{item.vibration.toFixed(1)} mm/s</span><span>{item.load.toFixed(0)}% load</span></div>
         <p>{item.reasons.length ? item.reasons.join(' · ') : 'No threshold breach detected'}</p>
+        <div className="maintenance-action">{item.level === 'CRITICAL' ? 'ACTION · Inspect asset and follow site lockout procedure' : item.level === 'ATTENTION' ? 'ACTION · Schedule condition check' : 'ACTION · Continue routine monitoring'}</div>
         <small className="maintenance-source">{telemetry.some(reading => reading.machine_id === item.id) ? 'GATEWAY SENSOR DATA' : 'SIMULATED BASELINE'}</small>
       </article>)}
     </div>
