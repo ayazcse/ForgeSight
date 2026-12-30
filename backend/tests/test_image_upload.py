@@ -259,6 +259,23 @@ def test_gateway_key_telemetry_ingestion_deduplication_and_tenant_isolation(monk
     assert duplicate.status_code == 201
     assert duplicate.json()["duplicate"] is True
 
+    motor_load = client.post("/api/v1/telemetry/ingest", headers=gateway_headers, json={
+        **event,
+        "event_id": f"press-load-{suffix}",
+        "metric_name": "motor_load_pct",
+        "value": 73.5,
+        "unit": "%",
+    })
+    operating_hours = client.post("/api/v1/telemetry/ingest", headers=gateway_headers, json={
+        **event,
+        "event_id": f"press-hours-{suffix}",
+        "metric_name": "operating_hours",
+        "value": 1842,
+        "unit": "h",
+    })
+    assert motor_load.status_code == 201
+    assert operating_hours.status_code == 201
+
     bad_unit = client.post(
         "/api/v1/telemetry/ingest",
         headers=gateway_headers,
