@@ -55,7 +55,7 @@ function Machine({ item, onSelect, active, fault }) {
     {robot && <>
       <mesh position={[0,.34,0]} castShadow><cylinderGeometry args={[.5,.56,.35,32]}/><meshStandardMaterial color="#e3a33f" metalness={.75} roughness={.25}/></mesh>
       <Box position={[0,.58,0]} size={[.82,.12,.82]} color="#26394b"/>
-      <RobotArm/>
+      <Box position={[1.15,.18,.68]} size={[.82,.12,.72]} color="#33495c"/><Box position={[1.15,.25,.68]} size={[.72,.025,.62]} color="#d5a047"/><RobotArm/>
       <Box position={[0,1.75,0]} size={[1.15,.22,1.05]} color="#60778a"/>
       <Box position={[0,1.89,0]} size={[.8,.08,.75]} color="#d5a047"/>
       <Box position={[0,1.04,.52]} size={[.52,.36,.04]} color="#101d2a" metalness={.2}/>
@@ -106,16 +106,16 @@ function RobotArm() {
   useFrame(({clock})=>{
     const phase=clock.elapsedTime%8
     const mix=(a,b,t)=>THREE.MathUtils.lerp(a,b,THREE.MathUtils.clamp(t,0,1))
-    let x=0,y=1.72,z=1.55,grip=0
-    if(phase<1){x=0;y=1.72;z=1.55}
-    else if(phase<1.55){const t=(phase-1)/.55;y=mix(1.72,.93,t);grip=t}
-    else if(phase<2.05){y=.93;grip=1}
-    else if(phase<3.05){const t=(phase-2.05)/1;y=mix(.93,1.82,t);grip=1-t}
-    else if(phase<4.55){const t=(phase-3.05)/1.5;x=mix(0,1.15,t);y=1.82;z=mix(1.55,.68,t)}
-    else if(phase<5.35){const t=(phase-4.55)/.8;x=1.15;y=mix(1.82,.93,t);z=.68;grip=t}
-    else if(phase<5.9){x=1.15;y=.93;z=.68;grip=1}
-    else if(phase<7.05){const t=(phase-5.9)/1.15;x=mix(1.15,0,t);y=mix(.93,1.72,t);z=mix(.68,1.55,t)}
-    else {x=0;y=1.72;z=1.55}
+    let x=0,y=1.55,z=1.55,grip=0
+    if(phase<1){x=0;y=1.55;z=1.55}
+    else if(phase<1.55){const t=(phase-1)/.55;y=mix(1.55,.15,t);grip=t}
+    else if(phase<2.05){y=.15;grip=1}
+    else if(phase<3.05){const t=(phase-2.05)/1;y=mix(.15,1.55,t);grip=1-t}
+    else if(phase<4.55){const t=(phase-3.05)/1.5;x=mix(0,1.15,t);y=1.55;z=mix(1.55,.68,t)}
+    else if(phase<5.35){const t=(phase-4.55)/.8;x=1.15;y=mix(1.55,.15,t);z=.68;grip=t}
+    else if(phase<5.9){x=1.15;y=.15;z=.68;grip=1}
+    else if(phase<7.05){const t=(phase-5.9)/1.15;x=mix(1.15,0,t);y=mix(.15,1.55,t);z=mix(.68,1.55,t)}
+    else {x=0;y=1.55;z=1.55}
     end.set(x,y,z)
     elbow.set(x*.46,1.48,z*.42)
     placeLink(upperLink,start,elbow)
@@ -125,7 +125,7 @@ function RobotArm() {
     if(gripper.current){
       gripper.current.position.copy(end)
       const open=phase<1.55||phase>=5.35
-      const spread=open?.17:.085
+      const spread=open ? .17 : .085
       gripper.current.children[0].position.x=-spread
       gripper.current.children[1].position.x=spread
     }
@@ -134,7 +134,7 @@ function RobotArm() {
       const delivered=phase>=5.35
       payload.current.visible=!delivered
       if(attached)payload.current.position.set(x,y-.23,z)
-      else payload.current.position.set(0,.72,1.55)
+      else payload.current.position.set(0,-.08,1.55)
     }
     if(placedBox.current)placedBox.current.visible=phase>=5.35
   })
@@ -154,7 +154,7 @@ function RobotArm() {
       <mesh castShadow><boxGeometry args={[.46,.36,.42]}/><meshStandardMaterial color="#c8d5df" metalness={.35} roughness={.48}/></mesh>
       <mesh position={[0,.185,0]}><boxGeometry args={[.32,.018,.29]}/><meshStandardMaterial color="#e6a94c" metalness={.25}/></mesh>
     </group>
-    <group ref={placedBox} visible={false} position={[1.15,.72,.68]}>
+    <group ref={placedBox} visible={false} position={[1.15,-.08,.68]}>
       <mesh castShadow><boxGeometry args={[.46,.36,.42]}/><meshStandardMaterial color="#c8d5df" metalness={.35} roughness={.48}/></mesh>
       <mesh position={[0,.185,0]}><boxGeometry args={[.32,.018,.29]}/><meshStandardMaterial color="#e6a94c" metalness={.25}/></mesh>
     </group>
