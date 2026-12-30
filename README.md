@@ -143,6 +143,8 @@ The API now includes tenant-scoped organization and operator identity foundation
 - `POST /api/v1/inspection/records/{record_id}/review` — record a human PASS/REJECT decision, reviewer identity, timestamp and notes. Rejection requires a reason; a record can only be reviewed once.
 - `GET /api/v1/audit` — read the organization audit trail (Owner/Admin).
 
+The dashboard includes an Access & Audit workspace for Owners/Admins to add existing accounts, change roles, remove membership and review the latest 20 audit events. New accounts must register first; outbound invitation email is not configured.
+
 Roles are Owner, Admin, Engineer, Operator and Viewer. Quality classification remains advisory: a saved candidate is not a final disposition until an authorized human operator records PASS or REJECT. Human decisions are immutable in the current workflow; corrections require a new inspection record and audit entry. All record and audit queries are scoped to the organization in the validated token; access checks reload the current membership from the database so a revoked membership stops working even before the token expires.
 
 ### Environment configuration
