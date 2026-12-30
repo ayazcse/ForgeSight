@@ -333,3 +333,15 @@ def test_gateway_key_creation_is_owner_admin_only(monkeypatch):
         "name": "Not allowed"
     })
     assert denied.status_code == 403
+
+
+def test_cors_allows_gateway_telemetry_key_header():
+    headers = {
+        "Origin": "http://localhost:5173",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "x-forgesight-key,content-type",
+    }
+    response = client.options("/api/v1/telemetry/ingest", headers=headers)
+    assert response.status_code == 200
+    allowed = response.headers.get("access-control-allow-headers", "").lower()
+    assert "x-forgesight-key" in allowed
