@@ -444,12 +444,10 @@ export default function DigitalTwin({accessToken=''}) {
   const kpis=useMemo(()=>[{label:'LINE OEE',value:fault?'71.4':'96.2',unit:'%'},{label:'THROUGHPUT',value:Math.round(42*speed),unit:'pcs/min'},{label:'FIRST PASS YIELD',value:defective?'97.8':'99.1',unit:'%'},{label:'LINE UTILIZATION',value:running?'92.4':'0.0',unit:'%'}],[fault,speed,defective,running])
   return <section className="digital-twin">
     <div className="twin-head"><div><div className="twin-kicker"><span/> SPATIAL OPERATIONS · LINE A</div><h2>ForgeSight – Automated Quality Line</h2><p>Robotic pick & place → AI inspection / reject → stamping → final verification & pack-out</p></div><div className={'twin-live '+(fault?'fault':'')}><i/>{fault?'SIMULATED FAULT':'SIMULATION MODE'}</div></div>
-    <div className="twin-kpis">{kpis.map(k=><div key={k.label}><small>{k.label}</small><b>{k.value}<em>{k.unit}</em></b></div>)}</div>
-    <PerformanceOverview running={running} speed={speed} fault={fault} defective={defective}/>
-    <div className="twin-box-tracker"><span className="tracker-label">LATEST BOX · LIVE TRACKING</span><strong className={boxStatus.toLowerCase().replaceAll(' ','-')}>{boxStatus}</strong><small>{defective?'Defect simulation ON · scanner routes detected defects to reject':'Defect simulation OFF · scanner routes box to pass'}</small></div>
     <div className={'twin-scene-layout '+(isFullscreen?'is-fullscreen':'')} ref={sceneLayoutRef}>
     <div className="twin-stage">
       <div className="twin-stage-top"><span><i/> 3D FACILITY MODEL <b>·</b> AUTOMOTIVE / PRESS LINE 01</span><span>SCENE {String(reset+1).padStart(2,'0')} · {cameraMode.toUpperCase()} VIEW</span></div>
+      <div className="twin-touch-hint"><span className="touch-hint-pulse"/> SELECT ANY MACHINE IN THE 3D MODEL TO INSPECT ASSET DETAILS</div>
       <Canvas key={reset+cameraMode} shadows dpr={[1,1.6]} camera={{position:cameraMode==='top'?[0,18,.01]:[12,8.2,13],fov:cameraMode==='top'?48:39}}>
         <Scene running={running} speed={speed} defective={defective} fault={fault} onSelect={setSelected} selected={selected} onBoxStatus={setBoxStatus}/>
         <OrbitControls makeDefault enableDamping dampingFactor={.08} minDistance={7} maxDistance={25} maxPolarAngle={Math.PI/2.04}/>
@@ -471,6 +469,9 @@ export default function DigitalTwin({accessToken=''}) {
       <div className="process-guide-steps">{machines.map((m,i)=><React.Fragment key={m.id}><button className={selected.id===m.id?'active':''} onClick={()=>setSelected(m)}><small>0{i+1}</small><b>{m.id}</b><span>{m.name}</span></button>{i<machines.length-1&&<i className="process-arrow">→</i>}</React.Fragment>)}</div>
       <div className="process-guide-legend"><span className="pass">● PASS → Green output</span><span className="reject">● REJECT → Red side lane / reject bin</span><span>Defect simulation: <b>{defective?'ON':'OFF'}</b></span></div>
     </div>
+    <div className="twin-box-tracker"><span className="tracker-label">LATEST BOX · LIVE TRACKING</span><strong className={boxStatus.toLowerCase().replaceAll(' ','-')}>{boxStatus}</strong><small>{defective?'Defect simulation ON · scanner routes detected defects to reject':'Defect simulation OFF · scanner routes box to pass'}</small></div>
+    <div className="twin-kpis">{kpis.map(k=><div key={k.label}><small>{k.label}</small><b>{k.value}<em>{k.unit}</em></b></div>)}</div>
+    <PerformanceOverview running={running} speed={speed} fault={fault} defective={defective}/>
     <ScenarioLab />
     <ProductOperations lineRunning={running} speed={speed} defective={defective}/>
     <div className="twin-lower">
