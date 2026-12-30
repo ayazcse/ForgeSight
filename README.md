@@ -29,8 +29,8 @@ The API exposes `GET /api/v1/readiness`. It reports the configured state of the 
 | Image upload validation | Implemented |
 | Trained image classifier | Optional; requires a supplied checkpoint |
 | Human-reviewed model output | Implemented when a compatible model is configured |
-| Database persistence / retention | Not integrated |
-| Authentication / role-based access | Not integrated |
+| Tenant-scoped inspection / audit records | Implemented with SQLAlchemy |\n| Database persistence / retention | SQLite demo by default; configure managed PostgreSQL for durable deployments |
+| Authentication / role-based access | Organization registration, JWT access tokens, Argon2 password hashes and five RBAC roles; requires secret configuration |
 | PLC / OPC UA / MQTT integration | Not connected |
 | Closed-loop machine control | Disabled |
 | Customer-site validation | Not completed |
@@ -127,6 +127,36 @@ The API process must also have the optional dependencies from `backend/requireme
 - `POST /api/v1/inspection/image` — image validation and optional configured model inference
 
 Set `CORS_ALLOWED_ORIGINS` to a comma-separated allowlist when deploying under a different frontend origin. The default allowlist contains the local Vite origin and the current ForgeSight Render dashboard domain.
+
+
+## Organization accounts, RBAC and records
+
+The API now includes tenant-scoped organization and operator identity foundations:
+
+- `POST /api/v1/auth/register` — create an organization and its first Owner account.
+- `POST /api/v1/auth/login` — sign in and receive a 30-minute bearer access token.
+- `GET /api/v1/auth/me` — read the authenticated account and organization.
+- `GET /api/v1/organization/members` — list members in the active organization.
+- `POST /api/v1/organization/members` — add an existing account to the organization.
+- `PATCH /api/v1/organization/members/{membership_id}` and `DELETE ...` — manage member roles and access.
+- `POST /api/v1/inspection/records` / `GET /api/v1/inspection/records` — persist and list organization-scoped inspection records.
+- `GET /api/v1/audit` — read the organization audit trail (Owner/Admin).
+
+Roles are Owner, Admin, Engineer, Operator and Viewer. All record and audit queries are scoped to the organization in the validated token; access checks reload the current membership from the database so a revoked membership stops working even before the token expires.
+
+### Environment configuration
+
+Set the following on the API service:
+
+```bash
+FORGESIGHT_JWT_SECRET=<random-secret-at-least-32-characters>
+DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>:5432/<database>
+CORS_ALLOWED_ORIGINS=https://your-dashboard.example.com
+```
+
+Generate the JWT secret with a cryptographically secure random generator, store it as a secret in the hosting provider and never commit it. Access tokens expire after 30 minutes. Email verification, password reset, refresh-token rotation and account recovery are not yet implemented.
+
+For local development, ForgeSight uses SQLite at `./forgesight.db`. SQLite on a typical Render service filesystem is ephemeral; use a managed PostgreSQL database for durable customer data. The app creates missing tables on first use for a fresh pilot install, but schema changes should be promoted through reviewed migrations. Tenant scoping and role checks are application-level and still need an independent security review before a paid production rollout.
 
 ## Before a paid customer deployment
 
