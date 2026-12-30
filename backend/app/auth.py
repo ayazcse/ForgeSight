@@ -18,6 +18,7 @@ from .security import (
     decode_access_token,
     hash_password,
     verify_password,
+    get_jwt_secret,
 )
 
 router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
@@ -134,6 +135,14 @@ def require_roles(*roles: str):
     return dependency
 
 
+
+def ensure_auth_ready() -> None:
+    try:
+        get_jwt_secret()
+    except SecurityConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
 def _token_response(user: User, organization: Organization, membership: Membership) -> dict:
     try:
         token = create_access_token(
@@ -156,6 +165,7 @@ def _token_response(user: User, organization: Organization, membership: Membersh
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+    ensure_auth_ready()
     email = _validate_email(payload.email)
     if db.scalar(select(User.id).where(User.email == email)):
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
@@ -190,6 +200,7 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/login")
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
+    ensure_auth_ready()
     email = _validate_email(payload.email)
     user = db.scalar(select(User).where(User.email == email))
     if not user or not user.is_active or not verify_password(payload.password, user.password_hash):
