@@ -1,35 +1,62 @@
 # ForgeSight
 
-**AI-Powered Factory Quality & Production Intelligence Platform**
+**Industrial quality, production intelligence and 3D factory simulation**
 
-ForgeSight is an AI-assisted industrial quality and production monitoring prototype. The first vertical slice models an automotive metal-part inspection line with an interactive 3D factory view, production KPIs, inspection events and a Python API.
+ForgeSight is an industrial software prototype for an automotive metal-part press and inspection line. It combines an interactive React Three Fiber digital twin, simulated production telemetry, a FastAPI service and an optional MobileNetV3 image-classification adapter.
 
-> Prototype boundary: the 3D line and production metrics are simulated. The upload endpoint currently validates image files but does not make predictions until a trained model is installed. This repository is not connected to physical factory equipment and must not be used for production control.
+> **Operational boundary:** The supplied dashboard and line metrics are simulation data. No physical PLC, robot, camera, OPC UA server, MQTT broker or production equipment is connected. The platform is not approved for production control or unsupervised quality decisions.
+
+## What is implemented
+
+- Spacious interactive 3D press-line scene with separated stations, selectable assets, machine-health panel, camera controls and moving sample parts.
+- Simulated part tracking with visible part IDs, PASS / REJECT candidates, a side reject lane and separate output zones.
+- Explicit simulation labels for line KPIs, asset telemetry and event records.
+- FastAPI health, readiness, line-status, inspection-event and image-upload endpoints.
+- Image type/size/signature validation and SHA-256 integrity metadata.
+- Optional MobileNetV3-Small checkpoint inference, enabled only when an operator supplies a trained checkpoint and the optional runtime packages.
+- Human-review-required classification output. The classifier does not provide object localization or pixel-level defect segmentation.
+- CSV export of the currently displayed demo metrics and inspection events.
+- CI checks for frontend build, backend tests and API smoke tests.
+
+## Current integration readiness
+
+The API exposes `GET /api/v1/readiness`. It reports the configured state of the model runtime and explicitly identifies integrations that are not yet implemented.
+
+| Capability | Current state |
+|---|---|
+| 3D factory twin | Interactive simulation |
+| Production KPIs / line events | Deterministic demo data |
+| Image upload validation | Implemented |
+| Trained image classifier | Optional; requires a supplied checkpoint |
+| Human-reviewed model output | Implemented when a compatible model is configured |
+| Database persistence / retention | Not integrated |
+| Authentication / role-based access | Not integrated |
+| PLC / OPC UA / MQTT integration | Not connected |
+| Closed-loop machine control | Disabled |
+| Customer-site validation | Not completed |
+
+Do not present demo telemetry as live sensor readings, or classifier output as a certified inspection decision.
 
 ## Stack
-- Frontend: React, Vite, Three.js, React Three Fiber, Drei
-- Backend: Python, FastAPI
-- Model training: PyTorch, Torchvision MobileNetV3-Small, scikit-learn
-- Planned: PostgreSQL, model registry, inference monitoring and production-grade authentication
 
-## Repository layout
-- `frontend/` — dashboard, interactive 3D scene and inspection image workspace
-- `backend/app/` — REST API, image validation and simulation endpoints
-- `backend/training/` — reproducible baseline classifier training script
-- `backend/tests/` — backend API and image-upload tests
+- Frontend: React, Vite, Three.js, React Three Fiber and Drei
+- API: Python and FastAPI
+- Baseline model training: PyTorch, Torchvision, MobileNetV3-Small and scikit-learn
+- CI: GitHub Actions
+- Hosting: Render static site and Python web service
 
-## Run in GitHub Codespaces
+## Run locally
+
 From the repository root:
 
 ```bash
 bash scripts/start-dev.sh
 ```
 
-It installs the backend/frontend dependencies, starts the API on port 8000 and starts Vite on port 5173. Open forwarded port 5173.
-
-For manual startup, open two terminals.
+Manual setup:
 
 ### Backend
+
 ```bash
 cd backend
 python -m venv .venv
@@ -39,56 +66,75 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 ### Frontend
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-If the backend forwarded URL differs, create `frontend/.env.local` with `VITE_API_URL=https://YOUR-FORWARDED-8000-URL` and restart Vite.
+If the API is hosted at a different address, set `VITE_API_URL` in `frontend/.env.local` and restart Vite.
 
-## Train the baseline defect classifier
+## Train an image classifier
 
-The training pipeline uses transfer learning with MobileNetV3-Small. It expects a labelled dataset already split into train, validation and test sets:
+Use a labelled dataset split by physical specimen or production batch to avoid data leakage:
 
 ```text
 dataset/
   train/
-    defect_class_a/
-    defect_class_b/
+    good/
+    surface_scratch/
+    surface_dent/
   val/
-    defect_class_a/
-    defect_class_b/
+    good/
+    surface_scratch/
+    surface_dent/
   test/
-    defect_class_a/
-    defect_class_b/
+    good/
+    surface_scratch/
+    surface_dent/
 ```
 
-Every split must contain the same class-folder names. Keep images from the same physical specimen or production batch in only one split to reduce data leakage.
-
-Install the optional training stack (separate from the API requirements):
+Install the optional training/runtime dependencies:
 
 ```bash
 pip install -r backend/requirements-training.txt
 python backend/training/train_classifier.py --data ./dataset --epochs 12 --batch-size 32
 ```
 
-The script selects the checkpoint with the best validation macro-F1, then evaluates that checkpoint once on the held-out test split. It saves:
-- `artifacts/forgesight_mobilenet_v3.pt` — model weights, class mapping and preprocessing metadata
-- `artifacts/forgesight_mobilenet_v3.metrics.json` — measured test metrics and per-class report
+The training script selects the checkpoint with the best validation macro-F1, evaluates the selected checkpoint once on the held-out test set and writes:
 
-The script uses ImageNet pretrained weights on first run, so an internet connection is needed to download them. Use a GPU when available; CPU training may be slow. Do not report metrics until the script has run on a documented dataset split. This baseline is image classification, not object localization or pixel-level segmentation.
+- `artifacts/forgesight_mobilenet_v3.pt` — weights, class mapping and preprocessing metadata
+- `artifacts/forgesight_mobilenet_v3.metrics.json` — measured test metrics
 
-## Current milestone
-- Responsive industrial operations dashboard and interactive 3D conveyor scene
-- Simulated production KPIs, line status and inspection events
-- FastAPI health, overview and image-upload validation endpoints
-- Image preview, upload feedback and SHA-256 integrity metadata
-- Reproducible MobileNetV3 training pipeline with validation-based checkpoint selection and held-out test metrics
+The optional API inference adapter expects the checkpoint to be available to the API process. Configure:
 
-## Next milestones
-1. Connect trained-model inference to the image inspection endpoint.
-2. Persist inspection events, dataset versions and model versions.
-3. Add model monitoring, confidence thresholds and human review.
-4. Sync verified inspection outcomes with the 3D twin and traceable automation rules.
-5. Validate against representative factory data before any real-world deployment.
+```bash
+FORGESIGHT_MODEL_PATH=/absolute/path/to/forgesight_mobilenet_v3.pt
+FORGESIGHT_MODEL_CONFIDENCE_THRESHOLD=0.85
+```
+
+The API process must also have the optional dependencies from `backend/requirements-training.txt` installed. Do not enable inference with an unreviewed dataset or a checkpoint whose test report and intended classes are unknown. A class prediction is advisory and always requires human review.
+
+## API endpoints
+
+- `GET /` — service metadata
+- `GET /api/v1/health` — liveness check
+- `GET /api/v1/readiness` — model, persistence, identity and hardware integration status
+- `GET /api/v1/overview` — clearly marked simulated metrics
+- `GET /api/v1/line/status` — simulated station state
+- `GET /api/v1/inspection/events?limit=12` — simulated inspection records
+- `POST /api/v1/inspection/image` — image validation and optional configured model inference
+
+Set `CORS_ALLOWED_ORIGINS` to a comma-separated allowlist when deploying under a different frontend origin. The default allowlist contains the local Vite origin and the current ForgeSight Render dashboard domain.
+
+## Before a paid customer deployment
+
+1. Integrate a managed PostgreSQL database, migrations, tenant isolation, backups and retention policies.
+2. Add authentication, RBAC, tenant-scoped authorization, secret management and an auditable operator workflow.
+3. Train and independently validate the model on representative customer parts, lighting, camera positions and defect distributions. Establish per-class precision/recall, false-accept and false-reject tolerances.
+4. Add real camera ingestion and PLC / OPC UA / MQTT adapters in read-only mode first; validate timestamps, data quality, reconnect behavior and fail-safe states.
+5. Complete cybersecurity, load, reliability, recovery and customer-site acceptance tests.
+6. Keep production control interlocked and under the customer's approved safety engineering process. Do not enable autonomous machine actions from a demo classifier.
+
+**Commercial status:** ForgeSight is a portfolio / pilot-development prototype, not a 100% production-ready or certified industrial product. A paid customer rollout requires the integrations and evidence above.

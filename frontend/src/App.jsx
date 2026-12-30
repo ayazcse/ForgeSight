@@ -52,21 +52,58 @@ function FactoryViewport() {
   </div>
 }
 function Metric({label,value,unit,trend,icon:Icon,tone=''}) {
-  return <article className="metric-card"><div className="metric-top"><span>{label}</span><span className={'metric-icon '+tone}><Icon size={16}/></span></div><div className="metric-value">{value}<small>{unit}</small></div><div className="metric-foot"><span className="trend">{trend}</span><span>vs previous shift</span></div></article>
+  return <article className="metric-card"><div className="metric-top"><span>{label}</span><span className={'metric-icon '+tone}><Icon size={16}/></span></div><div className="metric-value">{value}<small>{unit}</small></div><div className="metric-foot"><span className="trend">Demo data</span><span>not a live plant feed</span></div></article>
 }
+function downloadReport(stats, events) {
+  const escapeCsv = value => '"' + String(value ?? '').replaceAll('"', '""') + '"'
+  const rows = [
+    ['record_type', 'id', 'name_or_part', 'value_or_status', 'station', 'confidence', 'source'],
+    ...Object.entries(stats).map(([key, value]) => ['metric', '', key, value, '', '', 'simulation']),
+    ...events.map(event => ['inspection_event', event.id, event.part_type, event.type, event.station, event.confidence ?? '', event.simulated === true ? 'simulation' : 'unknown'])
+  ]
+  const csv = rows.map(row => row.map(escapeCsv).join(',')).join(String.fromCharCode(13, 10))
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = 'forgesight-demo-report.csv'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+
+function getServiceRows(readiness, health) {
+  const modelReady = readiness?.model?.inference_enabled === true
+  const databaseReady = readiness?.persistence?.configured === true
+  const accessReady = readiness?.identity_access?.configured === true
+  const hardwareReady = readiness?.hardware?.connected === true
+  return [
+    { name: 'Vision model', status: modelReady ? 'Enabled' : 'Not configured', detail: 'Image classifier', tone: modelReady ? 'ok' : 'warning' },
+    { name: 'Production API', status: health === 'online' ? 'Connected' : 'Unavailable', detail: 'Backend', tone: health === 'online' ? 'ok' : 'warning' },
+    { name: 'Database', status: databaseReady ? 'Configured' : 'Not integrated', detail: 'Persistence', tone: databaseReady ? 'ok' : 'warning' },
+    { name: 'Identity & roles', status: accessReady ? 'Configured' : 'Not integrated', detail: 'Access control', tone: accessReady ? 'ok' : 'warning' },
+    { name: 'Machine I/O', status: hardwareReady ? 'Connected' : 'Not connected', detail: 'PLC / OPC UA / MQTT', tone: hardwareReady ? 'ok' : 'muted' },
+    { name: 'Event stream', status: 'Simulated', detail: 'Demo data', tone: 'muted' }
+  ]
+}
+
 export default function App() {
   const [health,setHealth]=useState('connecting')
   const [overview,setOverview]=useState(null)
   const [events,setEvents]=useState([])
+  const [readiness,setReadiness]=useState(null)
   useEffect(()=>{
     let active=true
     Promise.all([
       fetch(API+'/api/v1/overview').then(r=>{if(!r.ok)throw new Error('Overview API unavailable');return r.json()}),
-      fetch(API+'/api/v1/inspection/events?limit=5').then(r=>{if(!r.ok)throw new Error('Events API unavailable');return r.json()})
-    ]).then(([data,eventData])=>{
-      if(active){setOverview(data);setEvents(eventData.items||[]);setHealth('online')}
+      fetch(API+'/api/v1/inspection/events?limit=5').then(r=>{if(!r.ok)throw new Error('Events API unavailable');return r.json()}),
+      fetch(API+'/api/v1/readiness').then(r=>r.ok?r.json():null).catch(()=>null)
+    ]).then(([data,eventData,readinessData])=>{
+      if(active){setOverview(data);setEvents(eventData.items||[]);setReadiness(readinessData);setHealth('online')}
     }).catch(()=>{
-      if(active){setHealth('demo');setEvents([
+      if(active){setHealth('demo');setReadiness(null);setEvents([
         {id:'FS-2048',type:'surface_scratch',status:'review',station:'Camera 02'},
         {id:'FS-2047',type:'pass',status:'accepted',station:'Camera 02'},
         {id:'FS-2046',type:'surface_dent',status:'review',station:'Camera 01'}
@@ -88,7 +125,7 @@ export default function App() {
     <section className="main-area">
       <header className="topbar"><div className="breadcrumb">Operations <span>/</span> <b>Overview</b></div><div className="top-actions"><div className={'connection '+health}><Wifi size={14}/>{health==='online'?'API CONNECTED':health==='demo'?'DEMO DATA':'CONNECTING'}</div><span className="top-date">SHIFT A · 06:00–14:00</span><div className="top-avatar">AA</div></div></header>
       <div className="content">
-        <div className="page-heading"><div><div className="eyebrow">FACTORY PERFORMANCE <span>•</span> 30 DEC 2026</div><h1>Production overview</h1><p>Real-time quality signals and production health across your facility.</p></div><button className="outline-btn"><ArrowUpRight size={15}/> Export report</button></div>
+        <div className="page-heading"><div><div className="eyebrow">FACTORY PERFORMANCE <span>•</span> SIMULATION DATA</div><h1>Production overview</h1><p>Demonstration metrics from a simulated press line. Connect validated plant data before operational use.</p></div><button className="outline-btn" onClick={() => downloadReport(stats, events)}><ArrowUpRight size={15}/> Export CSV</button></div>
         <div className="metric-grid">
           <Metric label="UNITS PRODUCED" value={stats.production.toLocaleString()} unit=" pcs" trend="↑ 8.2%" icon={Boxes}/>
           <Metric label="FIRST-PASS YIELD" value={stats.yield} unit="%" trend="↑ 1.4%" icon={CircleGauge}/>
@@ -112,8 +149,8 @@ export default function App() {
             })}
           </section>
           <section className="panel health-panel"><div className="panel-heading"><div><h3>System health</h3><p>Core service status</p></div><span className="health-check"><ShieldCheck size={16}/> NOMINAL</span></div>
-            {[['Vision inference','Ready','98 ms'],['Production API','Ready','24 ms'],['Event pipeline','Ready','Live']].map(([name,status,latency])=><div className="service-row" key={name}><span className="service-dot"/><b>{name}</b><span>{latency}</span><small>{status}</small></div>)}
-            <div className="health-note"><span className="live-dot"/>{health==='online'?'Connected to ForgeSight API':'Preview is running with sample data'}</div>
+            {getServiceRows(readiness,health).map(item=><div className="service-row" key={item.name}><span className={item.tone==='warning'?'service-dot service-dot-warning':'service-dot'}/><b>{item.name}</b><span>{item.detail}</span><small className={'service-'+item.tone}>{item.status}</small></div>)}
+            <div className="health-note"><span className="live-dot"/>{health==='online'?'API reachable · line and inspection values remain simulated':'API unavailable · showing fallback demo values'}</div>
           </section>
         </div>
         <footer>FORGESIGHT INDUSTRIAL INTELLIGENCE <span>SIMULATION ENVIRONMENT · NOT CONNECTED TO PHYSICAL EQUIPMENT</span></footer>

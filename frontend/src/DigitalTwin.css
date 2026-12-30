@@ -6,3 +6,56 @@
 .process-guide-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.process-guide-heading b{font:9px 'DM Mono';letter-spacing:.9px;color:#c5d8e8}.process-guide-heading span{font:8px 'DM Mono';color:#68cfc4}
 .process-guide-steps{display:flex;align-items:center;gap:8px}.process-guide-steps button{flex:1;min-width:0;text-align:left;padding:8px 9px;border:1px solid #2b455b;border-radius:5px;background:#102337;color:#dce9f4;cursor:pointer}.process-guide-steps button.active{border-color:#39c9b5;background:#12343a;box-shadow:inset 0 0 0 1px #39c9b533}.process-guide-steps button small{display:block;color:#6e91a8;font:8px 'DM Mono'}.process-guide-steps button b{display:block;margin:3px 0;font:700 10px 'DM Mono';color:#7be0d4}.process-guide-steps button span{display:block;font:9px 'DM Sans';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.process-arrow{color:#4c8294;font-style:normal}.process-guide-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px solid #20384c;font:8px 'DM Mono';color:#8fa8bb}.process-guide-legend .pass{color:#59d9ad}.process-guide-legend .reject{color:#ff8b91}.process-guide-legend b{color:#e8c274}
 @media(max-width:700px){.process-guide-steps{display:grid;grid-template-columns:1fr 1fr}.process-arrow{display:none}.process-guide-steps button span{white-space:normal}.process-guide-legend{gap:8px;flex-direction:column}}
+
+
+/* Spacious workstation layout: keep the 3D viewport clear of telemetry cards. */
+.twin-scene-layout{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:12px;align-items:stretch}
+.twin-stage{height:620px;min-width:0}
+.twin-stage canvas{width:100%;height:100%}
+.twin-health-panel{position:relative;inset:auto;width:auto;min-width:0;height:620px;padding:17px 15px;display:flex;flex-direction:column;border-color:#294b62;background:linear-gradient(160deg,#0d2234,#0a1726);box-shadow:0 12px 32px #0003}
+.twin-health-panel>b{font:700 13px Manrope;color:#e7f1fb}
+.health-demo-label{font:7px 'DM Mono';font-weight:400;color:#e6b96e;letter-spacing:.6px}
+.health-spark{margin-top:16px}
+.health-score{margin:15px 0}
+.health-status{padding:9px 0;border-bottom:1px solid #1b3041;font-size:9px}
+.health-status em{min-width:58px;text-align:right}
+.health-details{margin-top:auto;width:100%;padding:10px}
+.twin-stage-top{left:18px;right:18px}
+.twin-overlay-left{left:18px;top:48px}
+.twin-overlay-right{right:16px;top:17px}
+.twin-overlay-bottom{left:16px;bottom:15px}
+.twin-brand-plaque{right:16px;bottom:15px}
+.twin-machine-tag{min-width:112px;max-width:138px;padding:8px 10px;font-size:10px}
+.twin-machine-tag small{font-size:9px}
+.twin-process-guide{padding:15px 16px}
+.process-guide-steps{gap:12px}
+.process-guide-steps button{padding:11px 12px;min-height:74px}
+.process-guide-steps button span{white-space:normal;line-height:1.35}
+.process-arrow{font-size:15px}
+@media(max-width:1120px){
+ .twin-scene-layout{grid-template-columns:minmax(0,1fr) 205px;gap:9px}
+ .twin-stage,.twin-health-panel{height:560px}
+ .twin-health-panel{padding:13px 11px}
+ .twin-brand-plaque{display:none}
+}
+@media(max-width:820px){
+ .twin-scene-layout{grid-template-columns:1fr}
+ .twin-stage{height:540px}
+ .twin-health-panel{height:auto;display:block;padding:14px}
+ .twin-health-panel .health-spark{display:none}
+ .twin-health-panel .health-score{display:inline-grid;vertical-align:middle;margin:10px 15px 10px 0}
+ .twin-health-panel .health-divider{display:none}
+ .twin-health-panel .health-subtitle{display:block;margin:4px 0 10px}
+ .twin-health-panel .health-status{display:inline-flex;width:calc(50% - 8px);margin:0 8px 6px 0;padding:8px;background:#101f2e;border:1px solid #22384b;border-radius:5px}
+ .twin-health-panel .health-details{width:auto;margin:8px 0 0}
+}
+@media(max-width:650px){
+ .twin-stage{height:440px}
+ .twin-health-panel{display:block}
+ .twin-health-panel .health-status{width:100%;margin-right:0}
+ .twin-overlay-left{max-width:70%;flex-wrap:wrap}
+ .twin-overlay-bottom{right:10px;left:10px}
+ .twin-overlay-bottom button{font-size:7px;padding:7px}
+ .process-guide-steps{grid-template-columns:1fr 1fr;gap:8px}
+ .process-arrow{display:none}
+}
