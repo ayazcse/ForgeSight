@@ -53,7 +53,10 @@ def initialize_database() -> None:
         if _initialized:
             return
         from . import models  # noqa: F401
-        Base.metadata.create_all(bind=engine)
+        from alembic import command
+        from alembic.config import Config
+        alembic_config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+        command.upgrade(alembic_config, "head")
         _initialized = True
 
 
