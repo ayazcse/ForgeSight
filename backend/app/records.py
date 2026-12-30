@@ -1,6 +1,6 @@
 """Tenant-scoped inspection record and audit APIs."""
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -14,6 +14,12 @@ from .models import AuditLog, InspectionRecord, User
 
 router = APIRouter(prefix="/api/v1", tags=["records"])
 DECISIONS = {"PASS_CANDIDATE", "REJECT_CANDIDATE", "REVIEW", "NOT_EVALUATED"}
+
+
+class InspectionReviewRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    decision: str
+    notes: str | None = Field(default=None, max_length=1000)
 
 
 class InspectionRecordCreate(BaseModel):
@@ -37,6 +43,10 @@ def _serialize(record: InspectionRecord) -> dict:
         "model_name": record.model_name,
         "confidence": record.confidence,
         "result": record.result_payload,
+        "human_decision": record.human_decision,
+        "reviewed_by": record.reviewed_by,
+        "reviewed_at": record.reviewed_at.isoformat() if record.reviewed_at else None,
+        "review_notes": record.review_notes,
         "created_at": record.created_at.isoformat(),
     }
 
@@ -68,6 +78,41 @@ def create_inspection_record(
         db, actor.organization_id, actor.user_id,
         "inspection.record_created", "inspection_record", record.id,
         {"part_id": record.part_id, "station_id": record.station_id, "decision": record.decision},
+    )
+    db.commit()
+    db.refresh(record)
+    return _serialize(record)
+
+
+
+@router.post("/inspection/records/{record_id}/review")
+def review_inspection_record(
+    record_id: str,
+    payload: InspectionReviewRequest,
+    actor: Actor = Depends(require_roles("owner", "admin", "engineer", "operator")),
+    db: Session = Depends(get_db),
+):
+    if payload.decision not in {"PASS", "REJECT"}:
+        raise HTTPException(status_code=422, detail="Human decision must be PASS or REJECT.")
+    notes = payload.notes.strip() if payload.notes else None
+    if payload.decision == "REJECT" and not notes:
+        raise HTTPException(status_code=422, detail="A rejection reason is required.")
+    record = db.scalar(select(InspectionRecord).where(
+        InspectionRecord.id == record_id,
+        InspectionRecord.organization_id == actor.organization_id,
+    ))
+    if not record:
+        raise HTTPException(status_code=404, detail="Inspection record was not found.")
+    if record.reviewed_at is not None:
+        raise HTTPException(status_code=409, detail="This inspection has already been reviewed.")
+    record.human_decision = payload.decision
+    record.reviewed_by = actor.user_id
+    record.reviewed_at = datetime.now(timezone.utc)
+    record.review_notes = notes
+    write_audit(
+        db, actor.organization_id, actor.user_id,
+        "inspection.record_reviewed", "inspection_record", record.id,
+        {"decision": payload.decision, "notes": notes},
     )
     db.commit()
     db.refresh(record)
