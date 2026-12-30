@@ -44,3 +44,30 @@ def test_rejects_empty_file():
 def test_rejects_oversized_image():
     with pytest.raises(ValueError, match="8 MB"):
         inspect_image_upload("large.png", "image/png", b"x" * (8 * 1024 * 1024 + 1))
+
+
+def test_readiness_marks_unintegrated_enterprise_services_honestly():
+    response = client.get("/api/v1/readiness")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["commercial_readiness"] == "not_ready"
+    assert payload["persistence"]["configured"] is False
+    assert payload["identity_access"]["configured"] is False
+    assert payload["hardware"]["connected"] is False
+    assert payload["production_control_enabled"] is False
+
+
+def test_line_status_matches_digital_twin_asset_register():
+    response = client.get("/api/v1/line/status")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "simulation"
+    assert [station["id"] for station in payload["stations"]] == [
+        "ST-01", "RB-02", "CV-03", "QG-04"
+    ]
+
+
+def test_no_checkpoint_means_no_prediction(monkeypatch):
+    monkeypatch.delenv("FORGESIGHT_MODEL_PATH", raising=False)
+    from app.cv_inspection import predict_image
+    assert predict_image(b"image bytes") is None
