@@ -8,6 +8,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .cv_inspection import inspect_image_upload, predict_image
 from .simulation import build_inspection_events, build_line_status
+from .database import database_status
+from .auth import router as auth_router, organization_router
+from .records import router as records_router
 
 app = FastAPI(
     title="ForgeSight API",
@@ -26,6 +29,11 @@ if not _allowed_origins:
         "http://127.0.0.1:5173",
         "https://forgesight-dashboard-cuch.onrender.com",
     ]
+
+app.include_router(auth_router)
+app.include_router(organization_router)
+app.include_router(records_router)
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -64,6 +72,9 @@ def readiness():
         find_spec(module) is not None for module in ("torch", "torchvision", "PIL")
     )
     model_ready = model_file_exists and inference_runtime
+    jwt_secret = os.getenv("FORGESIGHT_JWT_SECRET", "").strip()
+    auth_ready = len(jwt_secret) >= 32
+    database = database_status()
 
     return {
         "mode": "simulation" if not model_ready else "model_assisted_simulation",
@@ -77,12 +88,22 @@ def readiness():
             "human_review_required": True,
         },
         "persistence": {
-            "configured": False,
-            "note": "A production database and retention policy are not integrated yet.",
+            "configured": database["connected"],
+            "durable": database["durable"],
+            "dialect": database["dialect"],
+            "note": database["note"],
         },
         "identity_access": {
-            "configured": False,
-            "note": "Authentication and role-based access control are not integrated yet.",
+            "configured": auth_ready and database["connected"],
+            "jwt_secret_configured": auth_ready,
+            "organization_scoped_roles": ["owner", "admin", "engineer", "operator", "viewer"],
+            "note": (
+                "Organization accounts and RBAC APIs are enabled."
+                if auth_ready and database["connected"]
+                else "Set FORGESIGHT_JWT_SECRET (minimum 32 characters) and connect the database to enable production authentication."
+            ),
+            "email_verification": False,
+            "password_reset": False,
         },
         "hardware": {
             "connected": False,
