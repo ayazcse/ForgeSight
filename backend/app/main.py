@@ -11,6 +11,7 @@ from .simulation import build_inspection_events, build_line_status
 from .database import database_status
 from .auth import router as auth_router, organization_router
 from .records import router as records_router
+from .telemetry import keys_router as gateway_keys_router, telemetry_router
 
 app = FastAPI(
     title="ForgeSight API",
@@ -33,6 +34,8 @@ if not _allowed_origins:
 app.include_router(auth_router)
 app.include_router(organization_router)
 app.include_router(records_router)
+app.include_router(gateway_keys_router)
+app.include_router(telemetry_router)
 
 
 app.add_middleware(
@@ -40,7 +43,7 @@ app.add_middleware(
     allow_origins=_allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Accept", "Authorization"],
+    allow_headers=["Content-Type", "Accept", "Authorization", "X-ForgeSight-Key"],
 )
 
 
@@ -107,8 +110,8 @@ def readiness():
         },
         "hardware": {
             "connected": False,
-            "protocols": [],
-            "note": "No PLC, OPC UA, MQTT broker or factory equipment is connected.",
+            "protocols": ["authenticated HTTP gateway ingestion"],
+            "note": "No direct PLC, OPC UA or MQTT broker connection is configured. A tenant-scoped HTTP gateway ingestion API is available for a customer-side connector.",
         },
         "production_control_enabled": False,
     }
