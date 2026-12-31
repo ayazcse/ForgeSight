@@ -9,6 +9,7 @@ import MachineControlDesk from './MachineControlDesk'
 import FactoryCommandCentre from './FactoryCommandCentre'
 import ShiftOperations from './ShiftOperations'
 import PlantAnalytics from './PlantAnalytics'
+import AgentCommandCentre from './AgentCommandCentre'
 import PerformanceOverview from './PerformanceOverview'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
@@ -603,6 +604,7 @@ export default function DigitalTwin({accessToken=''}) {
     <FactoryCommandCentre running={running} speed={speed} fault={fault} defective={defective} telemetry={telemetry}/>
     <ShiftOperations accessToken={accessToken}/>
     <PlantAnalytics accessToken={accessToken}/>
+    <AgentCommandCentre accessToken={accessToken}/>
     <MaintenanceIntelligence items={machines} telemetry={telemetry} fault={fault}/>
     <TelemetryHistory accessToken={accessToken} machineId={selected.id}/>
     <SmartAlertCentre telemetry={telemetry} fault={fault}/>
