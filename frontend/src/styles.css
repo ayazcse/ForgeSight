@@ -326,3 +326,10 @@ nav a.active:before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;wi
 @media(max-width:900px){.topbar{height:auto;min-height:66px;flex-wrap:wrap;padding:10px 15px}.topbar-brand{margin-right:auto}.top-nav{order:3;flex:1 0 100%;justify-content:flex-start;overflow-x:auto;padding:3px 0 1px;scrollbar-width:none}.top-nav::-webkit-scrollbar{display:none}.top-nav a{white-space:nowrap;padding:7px 10px}.top-actions{margin-left:0}.site-footer{grid-template-columns:1fr auto}.footer-links{grid-column:1/-1;grid-row:2;justify-content:flex-start;border-top:1px solid #1c2d3e;padding-top:8px}.footer-meta{grid-column:2;grid-row:1}}
 @media(max-width:560px){.topbar{gap:7px;padding:9px 11px}.topbar-brand .brand-mark{width:29px;height:29px}.topbar-brand b{font-size:11px}.topbar-brand small{font-size:6px}.top-actions{gap:6px}.top-nav{gap:1px}.top-nav a{font-size:8px;padding:7px 9px}.site-footer{grid-template-columns:1fr;gap:10px}.footer-meta{grid-column:1;grid-row:3;justify-items:start;text-align:left}.footer-links{grid-column:1;grid-row:2;flex-wrap:wrap}.footer-meta span{font-size:6px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Keep the complete authentication form reachable on shorter laptop screens. */
+.auth-backdrop{place-items:center;overflow-y:auto;overscroll-behavior:contain}
+.auth-dialog{box-sizing:border-box;width:min(100%,480px);max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;margin:auto}
+.auth-field-hint{font:8px 'DM Sans';letter-spacing:0;color:#7892a8;line-height:1.45}
+@media(max-height:760px){.auth-backdrop{place-items:start center;padding:12px}.auth-dialog{max-height:calc(100dvh - 24px);padding:20px 24px}.auth-symbol{margin-bottom:10px}.auth-dialog>p{margin-bottom:12px}.auth-form{gap:8px}.auth-form input{padding:9px 11px}.auth-security-note{margin-top:12px;padding-top:9px}}
