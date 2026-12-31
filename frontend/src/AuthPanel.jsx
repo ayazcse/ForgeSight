@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { LogIn, LogOut, ShieldCheck, UserPlus, X } from 'lucide-react'
 
 const API = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
@@ -69,7 +70,7 @@ export default function AuthPanel({ accessToken, onAuthenticated, onSignOut }) {
 
   return <>
     <button className="auth-open" onClick={() => setOpen(true)}><LogIn size={14}/> Sign in</button>
-    {open && <div className="auth-backdrop" role="presentation" onMouseDown={event => {
+    {open && createPortal(<div className="auth-backdrop" role="presentation" onMouseDown={event => {
       if (event.target === event.currentTarget) setOpen(false)
     }}>
       <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
@@ -93,6 +94,6 @@ export default function AuthPanel({ accessToken, onAuthenticated, onSignOut }) {
         <div className="auth-switch">{mode === 'register' ? 'Already have an account?' : 'New manufacturing workspace?'} <button onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setError('') }}>{mode === 'register' ? 'Sign in' : 'Create one'}</button></div>
         <div className="auth-security-note">30-minute access token · Argon2 password hashing · Organization-scoped roles</div>
       </section>
-    </div>}
+    </div>, document.body)}
   </>
 }
