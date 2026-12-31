@@ -333,3 +333,9 @@ nav a.active:before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;wi
 .auth-dialog{box-sizing:border-box;width:min(100%,480px);max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;margin:auto}
 .auth-field-hint{font:8px 'DM Sans';letter-spacing:0;color:#7892a8;line-height:1.45}
 @media(max-height:760px){.auth-backdrop{place-items:start center;padding:12px}.auth-dialog{max-height:calc(100dvh - 24px);padding:20px 24px}.auth-symbol{margin-bottom:10px}.auth-dialog>p{margin-bottom:12px}.auth-form{gap:8px}.auth-form input{padding:9px 11px}.auth-security-note{margin-top:12px;padding-top:9px}}
+
+
+/* Auth overlay must fully cover the WebGL scene and its DOM labels. */
+.auth-backdrop{position:fixed!important;inset:0!important;z-index:2147483647!important;isolation:isolate;background:rgba(5,12,22,.995)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;display:grid!important;place-items:center!important;overflow-y:auto!important;padding:18px!important}
+.auth-dialog{position:relative!important;z-index:1!important;width:min(100%,480px)!important;max-height:calc(100dvh - 36px)!important;overflow-y:auto!important;margin:auto!important;background:#0c1b2b!important;opacity:1!important}
+@media(max-height:760px){.auth-backdrop{place-items:center!important;padding:12px!important}.auth-dialog{max-height:calc(100dvh - 24px)!important}}
