@@ -320,3 +320,17 @@
 .twin-process-guide{margin-top:13px}
 @media(max-width:820px){.twin-stage{height:58vh;min-height:410px}.twin-touch-hint{top:43px;left:9px;right:9px;width:max-content;max-width:calc(100% - 18px);font-size:7px;letter-spacing:.2px}.twin-scene-layout{gap:9px}}
 @media(max-width:560px){.twin-stage{height:54vh;min-height:360px}.twin-touch-hint{top:42px;padding:6px 8px}.twin-stage-top{left:9px;right:9px}.twin-stage-top span{font-size:7px}}
+
+
+/* 3D scene declutter: prevent station captions and browser text selection
+   from stacking over the vehicle and machine callouts. */
+.twin-stage,.twin-stage *{-webkit-user-select:none!important;user-select:none!important}
+.twin-machine-logo{display:none!important}
+.twin-machine-tag{min-width:82px;max-width:104px;padding:5px 7px;font-size:9px;line-height:1.15}
+.twin-machine-tag small{font-size:8px;line-height:1.15}
+.twin-part-label{font-size:6px;padding:2px 3px;letter-spacing:0;opacity:.9}
+.twin-route-label{font-size:7px;padding:4px 5px}
+@media(max-width:900px){
+ .twin-machine-tag{min-width:74px;max-width:90px;padding:4px 5px;font-size:8px}
+ .twin-machine-tag small{font-size:7px}
+}
